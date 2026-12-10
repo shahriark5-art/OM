@@ -14,9 +14,10 @@
       --sky: #38bdf8;
       --violet: #a855f7;
       --emerald: #4ade80;
+      --danger: #f87171;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      --glass-bg: rgba(11, 17, 36, 0.72);
+      --glass-bg: rgba(11, 17, 36, 0.78);
       --glass-border: rgba(245, 197, 107, 0.24);
     }
 
@@ -24,17 +25,18 @@
 
     body {
       margin: 0;
-      padding: 16px 14px 40px;
+      padding: 14px 12px 54px;
       min-height: 100vh;
       font-family: "Vazirmatn", system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at 50% 28%, rgba(168, 85, 247, 0.16), transparent 52%),
-        radial-gradient(circle at 20% 78%, rgba(56, 189, 248, 0.12), transparent 48%),
-        radial-gradient(circle at 82% 18%, rgba(245, 197, 107, 0.11), transparent 44%),
+        radial-gradient(circle at 50% 24%, rgba(168, 85, 247, 0.16), transparent 52%),
+        radial-gradient(circle at 18% 78%, rgba(56, 189, 248, 0.12), transparent 48%),
+        radial-gradient(circle at 84% 16%, rgba(245, 197, 107, 0.11), transparent 44%),
         var(--bg-deep);
       color: var(--text-main);
       overflow-x: hidden;
       position: relative;
+      line-height: 1.75;
     }
 
     #starfieldCanvas {
@@ -46,7 +48,6 @@
       z-index: 0;
     }
 
-    /* افکت پرنور شدن کل صفحه هنگام شروع سفر */
     .cosmic-flash-overlay {
       position: fixed;
       inset: 0;
@@ -54,27 +55,43 @@
       pointer-events: none;
       opacity: 0;
       background: radial-gradient(circle at 50% 42%, #ffffff 0%, #fef9c3 32%, #fde68a 62%, rgba(56, 189, 248, 0.92) 100%);
-      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    .cosmic-flash-overlay.flash-in { opacity: 1; transition: opacity 0.38s ease-out; }
+    .cosmic-flash-overlay.flash-out { opacity: 0; transition: opacity 1.15s ease-in-out; }
 
-    .cosmic-flash-overlay.flash-in {
-      opacity: 1;
-      transition: opacity 0.38s ease-out;
-    }
-
-    .cosmic-flash-overlay.flash-out {
+    .toast-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 3000;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(245, 197, 107, 0.55);
+      color: var(--gold-soft);
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
       opacity: 0;
-      transition: opacity 1.15s ease-in-out;
+      pointer-events: none;
+      transition: all 0.28s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast-bar.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
     .wrap {
       position: relative;
       z-index: 2;
-      max-width: 560px;
+      max-width: 600px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     .top-bar {
@@ -89,13 +106,13 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 13px;
+      padding: 7px 12px;
       border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.8);
       color: #e2e8f0;
       text-decoration: none;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       backdrop-filter: blur(8px);
     }
@@ -110,22 +127,20 @@
       background: rgba(56, 189, 248, 0.12);
       color: #bae6fd;
       font-family: inherit;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 700;
       cursor: pointer;
     }
-
     .cloud-pill.connected {
       border-color: rgba(74, 222, 128, 0.5);
       background: rgba(34, 197, 94, 0.15);
       color: #bbf7d0;
     }
 
-    .hero-header {
-      text-align: center;
-      padding: 4px 8px 0;
-    }
+    .hidden { display: none !important; }
 
+    /* ================== PRE-START PORTAL ================== */
+    .hero-header { text-align: center; padding: 2px 8px 0; }
     .komax-brand {
       margin: 0;
       font-size: 1.55rem;
@@ -135,22 +150,8 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-
-    .komax-subtitle {
-      margin-top: 4px;
-      font-size: 0.78rem;
-      color: #cbd5e1;
-      line-height: 1.7;
-    }
-
-    .edition-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
+    .komax-subtitle { margin-top: 4px; font-size: 0.76rem; color: #cbd5e1; }
+    .edition-row { display: flex; justify-content: center; margin-top: 8px; }
     .edition-badge {
       display: inline-flex;
       align-items: center;
@@ -160,21 +161,19 @@
       background: rgba(168, 85, 247, 0.16);
       border: 1px solid rgba(192, 132, 252, 0.42);
       color: #f3e8ff;
+      font-family: inherit;
       font-size: 0.8rem;
       font-weight: 800;
       cursor: pointer;
     }
 
-    /* دکمه بزرگ و معنوی شروع سفر در مرکز صفحه */
     .portal-stage {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 18px 0 10px;
-      position: relative;
+      padding: 16px 0 8px;
     }
-
     .start-orb-wrapper {
       position: relative;
       width: 214px;
@@ -183,7 +182,6 @@
       align-items: center;
       justify-content: center;
     }
-
     .orbit-ring {
       position: absolute;
       inset: 0;
@@ -191,7 +189,6 @@
       border: 1px dashed rgba(245, 197, 107, 0.35);
       animation: spinSlow 24s linear infinite;
     }
-
     .orbit-ring-2 {
       position: absolute;
       inset: 12px;
@@ -199,7 +196,6 @@
       border: 1px solid rgba(56, 189, 248, 0.28);
       animation: spinReverse 18s linear infinite;
     }
-
     .orbit-ring::after {
       content: "";
       position: absolute;
@@ -211,34 +207,18 @@
       background: var(--gold-soft);
       box-shadow: 0 0 12px var(--gold);
     }
-
-    @keyframes spinSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes spinReverse {
-      from { transform: rotate(360deg); }
-      to { transform: rotate(0deg); }
-    }
-
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
     @keyframes orbBreathe {
       0%, 100% {
-        box-shadow:
-          0 0 28px rgba(245, 197, 107, 0.35),
-          0 0 65px rgba(168, 85, 247, 0.25),
-          inset 0 0 24px rgba(254, 240, 138, 0.22);
+        box-shadow: 0 0 28px rgba(245, 197, 107, 0.35), 0 0 65px rgba(168, 85, 247, 0.25), inset 0 0 24px rgba(254, 240, 138, 0.22);
         transform: scale(1);
       }
       50% {
-        box-shadow:
-          0 0 42px rgba(245, 197, 107, 0.6),
-          0 0 90px rgba(56, 189, 248, 0.35),
-          inset 0 0 34px rgba(254, 240, 138, 0.36);
+        box-shadow: 0 0 42px rgba(245, 197, 107, 0.6), 0 0 90px rgba(56, 189, 248, 0.35), inset 0 0 34px rgba(254, 240, 138, 0.36);
         transform: scale(1.03);
       }
     }
-
     .start-orb-btn {
       position: relative;
       z-index: 2;
@@ -246,8 +226,7 @@
       height: 168px;
       border-radius: 50%;
       border: 2px solid rgba(254, 240, 138, 0.72);
-      background:
-        radial-gradient(circle at 35% 28%, rgba(254, 240, 138, 0.32), rgba(168, 85, 247, 0.28) 45%, rgba(8, 13, 32, 0.96) 88%);
+      background: radial-gradient(circle at 35% 28%, rgba(254, 240, 138, 0.32), rgba(168, 85, 247, 0.28) 45%, rgba(8, 13, 32, 0.96) 88%);
       color: #fffbeb;
       font-family: inherit;
       cursor: pointer;
@@ -257,39 +236,19 @@
       justify-content: center;
       gap: 4px;
       animation: orbBreathe 4.2s ease-in-out infinite;
-      transition: transform 0.2s ease;
     }
+    .start-orb-btn:active { transform: scale(0.95); }
+    .orb-icon { font-size: 2rem; filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.7)); }
+    .orb-main-txt { font-size: 1.08rem; font-weight: 900; color: var(--gold-soft); }
+    .orb-sub-txt { font-size: 0.72rem; color: #bae6fd; letter-spacing: 0.8px; font-weight: 700; }
 
-    .start-orb-btn:active {
-      transform: scale(0.95);
-    }
-
-    .orb-icon {
-      font-size: 2rem;
-      filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.7));
-    }
-
-    .orb-main-txt {
-      font-size: 1.08rem;
-      font-weight: 900;
-      color: var(--gold-soft);
-    }
-
-    .orb-sub-txt {
-      font-size: 0.72rem;
-      color: #bae6fd;
-      letter-spacing: 0.8px;
-      font-weight: 700;
-    }
-
-    /* کارت اطلاعات لحظه‌ای زیر دکمه شروع */
-    .telemetry-card {
+    .glass-card {
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       border-radius: 20px;
       padding: 14px;
       backdrop-filter: blur(12px);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
     }
 
     .clock-hero {
@@ -298,7 +257,6 @@
       margin-bottom: 12px;
       border-bottom: 1px dashed rgba(245, 197, 107, 0.22);
     }
-
     .live-time {
       font-size: 1.7rem;
       font-weight: 900;
@@ -307,19 +265,9 @@
       display: inline-block;
       letter-spacing: 1px;
     }
+    .live-date { font-size: 0.8rem; color: #e2e8f0; margin-top: 2px; }
 
-    .live-date {
-      font-size: 0.8rem;
-      color: #e2e8f0;
-      margin-top: 2px;
-    }
-
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-    }
-
+    .telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .tele-box {
       background: rgba(255, 255, 255, 0.035);
       border: 1px solid rgba(255, 255, 255, 0.09);
@@ -327,141 +275,510 @@
       padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
+    }
+    .tele-lbl { font-size: 0.67rem; color: var(--text-muted); }
+    .tele-val { font-size: 0.81rem; font-weight: 800; color: #f8fafc; }
+    .tele-sub { font-size: 0.67rem; color: #7dd3fc; }
+
+    /* ================== ACTIVE KOMAX BANNER ================== */
+    .active-hero-banner {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 16px 15px 14px;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(245, 197, 107, 0.24), transparent 45%),
+        radial-gradient(circle at 12% 85%, rgba(56, 189, 248, 0.22), transparent 50%),
+        linear-gradient(145deg, rgba(24, 19, 56, 0.94), rgba(9, 15, 36, 0.96));
+      border: 1.5px solid rgba(245, 197, 107, 0.5);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 0 24px rgba(168, 85, 247, 0.14);
     }
 
-    .tele-lbl {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-    }
-
-    .tele-val {
-      font-size: 0.82rem;
-      font-weight: 800;
-      color: #f8fafc;
-    }
-
-    .tele-sub {
-      font-size: 0.68rem;
-      color: #7dd3fc;
-    }
-
-    /* نمای سفر فعال پس از زدن استارت */
-    .hidden { display: none !important; }
-
-    .active-banner {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.16), rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.16));
-      border: 1px solid rgba(74, 222, 128, 0.45);
-      border-radius: 20px;
-      padding: 16px;
-      text-align: center;
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
-    }
-
-    .live-dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 10px var(--emerald);
-      margin-left: 6px;
-    }
-
-    .elapsed-timer {
-      font-size: 1.55rem;
-      font-weight: 900;
-      color: var(--gold-soft);
-      direction: ltr;
-      margin: 8px 0 4px;
-      letter-spacing: 1px;
-    }
-
-    .snapshot-card {
-      background: var(--glass-bg);
-      border: 1px solid rgba(245, 197, 107, 0.25);
-      border-radius: 18px;
-      padding: 14px;
-      font-size: 0.78rem;
-      line-height: 1.85;
-    }
-
-    .next-stage-placeholder {
-      background: rgba(15, 23, 42, 0.68);
-      border: 1px dashed rgba(168, 85, 247, 0.45);
-      border-radius: 18px;
-      padding: 16px;
-      text-align: center;
-      color: #e9d5ff;
-      font-size: 0.8rem;
-      line-height: 1.85;
-    }
-
-    .btn-row {
+    .banner-top-row {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
     }
 
-    .action-btn {
-      flex: 1;
-      min-width: 140px;
-      padding: 11px 12px;
+    .active-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+      animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    .active-code-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #fef08a 0%, #f5c56b 55%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .day-pill {
+      padding: 4px 11px;
+      border-radius: 99px;
+      background: rgba(168, 85, 247, 0.25);
+      border: 1px solid rgba(216, 180, 254, 0.45);
+      color: #f3e8ff;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .banner-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.14);
+      font-size: 0.71rem;
+      color: #e2e8f0;
+    }
+
+    .meta-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 3px 9px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* تب‌های داخلی قرارگاه سفر */
+    .hq-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .hq-tab-btn {
+      padding: 9px 6px;
       border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .hq-tab-btn.active {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(245, 197, 107, 0.2), rgba(168, 85, 247, 0.2));
+      color: var(--gold-soft);
+    }
+
+    /* ================== ONE-TAP MOOD PULSE ================== */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 9px;
+      gap: 8px;
+    }
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--gold-soft);
+    }
+    .section-hint {
+      font-size: 0.67rem;
+      color: var(--text-muted);
+    }
+
+    .mood-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .mood-btn {
+      flex: 1 1 auto;
+      min-width: 44%;
+      padding: 9px 10px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f1f5f9;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .mood-btn:active {
+      transform: scale(0.95);
+      border-color: var(--gold);
+      background: rgba(245, 197, 107, 0.18);
+    }
+
+    /* ================== COMPOSER (TEXT + VOICE + PHOTO) ================== */
+    .mood-tag-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .mood-tag-row::-webkit-scrollbar { display: none; }
+
+    .mood-tag-pill {
+      white-space: nowrap;
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mood-tag-pill.selected {
+      border-color: var(--sky);
+      background: rgba(56, 189, 248, 0.2);
+      color: #e0f2fe;
+    }
+
+    .note-textarea {
+      width: 100%;
+      min-height: 98px;
+      padding: 11px 12px;
+      border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(4, 7, 18, 0.85);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.84rem;
+      line-height: 1.8;
+      resize: vertical;
+    }
+    .note-textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+
+    .interim-speech-bar {
+      display: none;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.42);
+      color: #fecaca;
+      font-size: 0.73rem;
+    }
+    .interim-speech-bar.active { display: block; }
+
+    .composer-tools {
+      display: flex;
+      gap: 7px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      flex: 1;
+      min-width: 92px;
+      padding: 9px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
       color: #e2e8f0;
       font-family: inherit;
-      font-size: 0.78rem;
-      font-weight: 800;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .tool-btn.recording {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.25);
+      color: #fecaca;
+      animation: pulseRec 1.2s infinite;
+    }
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    .pending-photos-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .pending-thumb {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 197, 107, 0.45);
+    }
+    .pending-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .remove-thumb-btn {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(2, 6, 23, 0.85);
+      color: #fca5a5;
+      font-size: 0.7rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .submit-log-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(245, 197, 107, 0.6);
+      background: linear-gradient(135deg, rgba(245, 197, 107, 0.26), rgba(217, 119, 6, 0.3));
+      color: var(--gold-soft);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 900;
       cursor: pointer;
     }
 
+    /* ================== PULSE SUMMARY & TIMELINE ================== */
+    .pulse-summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .pulse-stat-chip {
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      font-size: 0.69rem;
+      color: #f3e8ff;
+      font-weight: 700;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-chip {
+      padding: 5px 11px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.78);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      border-color: var(--sky);
+      background: rgba(56, 189, 248, 0.2);
+      color: #e0f2fe;
+    }
+
+    .timeline-entry {
+      background: rgba(5, 9, 22, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-right: 3.5px solid var(--gold);
+      border-radius: 15px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+    }
+    .timeline-entry.mood-only { border-right-color: var(--violet); }
+    .timeline-entry.ai-saved { border-right-color: var(--sky); }
+
+    .entry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .entry-day-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--gold-soft);
+      background: rgba(245, 197, 107, 0.14);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .entry-mood-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.22);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      padding: 2px 9px;
+      border-radius: 99px;
+    }
+    .entry-text {
+      font-size: 0.82rem;
+      color: #f1f5f9;
+      white-space: pre-line;
+      word-break: break-word;
+      margin: 6px 0;
+      text-align: justify;
+    }
+    .entry-photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .entry-photo-img {
+      width: 100%;
+      height: 104px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+    }
+    .entry-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .mini-del-btn {
+      background: none;
+      border: none;
+      color: #fca5a5;
+      font-family: inherit;
+      font-size: 0.68rem;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    /* ================== AI COMPANION TAB ================== */
+    .starter-chip {
+      width: 100%;
+      text-align: right;
+      padding: 8px 11px;
+      border-radius: 11px;
+      border: 1px solid rgba(245, 197, 107, 0.24);
+      background: rgba(255, 255, 255, 0.03);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.74rem;
+      cursor: pointer;
+      margin-bottom: 6px;
+    }
+    .ai-msg-card {
+      background: rgba(4, 7, 18, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-right: 3px solid var(--sky);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    /* ================== BUTTONS & MODALS ================== */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .action-btn {
+      flex: 1;
+      min-width: 135px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.84);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
     .action-btn.gold {
       border-color: rgba(245, 197, 107, 0.5);
       background: linear-gradient(135deg, rgba(245, 197, 107, 0.2), rgba(217, 119, 6, 0.24));
       color: var(--gold-soft);
     }
-
     .action-btn.danger {
       border-color: rgba(239, 68, 68, 0.45);
       background: rgba(239, 68, 68, 0.14);
       color: #fecaca;
     }
 
-    /* مودال آرشیو و تنظیمات گوگل درایو */
     .modal {
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 1000;
-      background: rgba(2, 6, 23, 0.82);
+      z-index: 1500;
+      background: rgba(2, 6, 23, 0.86);
       backdrop-filter: blur(6px);
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
-
     .modal.open { display: flex; }
-
     .modal-box {
       width: 100%;
-      max-width: 440px;
-      max-height: 82vh;
+      max-width: 480px;
+      max-height: 85vh;
       overflow-y: auto;
       background: #0b1124;
       border: 1px solid rgba(245, 197, 107, 0.35);
       border-radius: 20px;
-      padding: 18px 16px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88);
     }
-
-    .modal-title {
-      margin: 0 0 10px;
-      font-size: 0.95rem;
-      color: var(--gold);
+    .lightbox-img {
+      max-width: 94vw;
+      max-height: 82vh;
+      border-radius: 14px;
+      border: 1px solid rgba(245, 197, 107, 0.4);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
     }
-
     .input-field {
       width: 100%;
       padding: 9px 11px;
@@ -473,7 +790,6 @@
       font-size: 0.78rem;
       margin-bottom: 10px;
     }
-
     .archive-item {
       padding: 11px;
       border-radius: 12px;
@@ -481,37 +797,37 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-right: 3px solid var(--violet);
       margin-bottom: 9px;
-      font-size: 0.76rem;
-      line-height: 1.75;
+      font-size: 0.75rem;
     }
   </style>
 </head>
 <body>
   <canvas id="starfieldCanvas"></canvas>
   <div id="cosmicFlash" class="cosmic-flash-overlay"></div>
+  <div id="toastBar" class="toast-bar"></div>
 
   <div class="wrap">
     <div class="top-bar">
       <a class="back-btn" href="index.html">← بازگشت به OLDMAN</a>
       <button id="driveStatusBtn" type="button" class="cloud-pill" onclick="openKomaxModal('driveModal')">
-        ☁️ اتصال گوگل درایو
+        ☁️ وضعیت گوگل درایو
       </button>
     </div>
 
-    <div class="hero-header">
-      <h1 class="komax-brand">✦ KOMAX ✦</h1>
-      <div class="komax-subtitle">دروازه‌ی سفرهای خودشناسی، مکاشفه و هم‌نشینی با ناشناخته‌های هستی</div>
-      <div class="edition-row">
-        <button type="button" class="edition-badge" onclick="editKomaxNumber()">
-          <span>🌌</span>
-          <span id="komaxEditionLabel">Komax52</span>
-          <span style="font-size:0.66rem;opacity:0.75">✎</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- نمای پیش از شروع سفر -->
+    <!-- ===================== نمای پیش از شروع سفر ===================== -->
     <div id="preStartView">
+      <div class="hero-header">
+        <h1 class="komax-brand">✦ KOMAX ✦</h1>
+        <div class="komax-subtitle">دروازه‌ی سفرهای خودشناسی، مکاشفه و هم‌نشینی با ناشناخته‌های هستی</div>
+        <div class="edition-row">
+          <button type="button" class="edition-badge" onclick="editKomaxNumber()">
+            <span>🌌</span>
+            <span id="komaxEditionLabel">Komax52</span>
+            <span style="font-size:0.66rem;opacity:0.75">✎</span>
+          </button>
+        </div>
+      </div>
+
       <div class="portal-stage">
         <div class="start-orb-wrapper">
           <div class="orbit-ring"></div>
@@ -524,8 +840,7 @@
         </div>
       </div>
 
-      <!-- اطلاعات زنده زیر دکمه شروع -->
-      <div class="telemetry-card">
+      <div class="glass-card">
         <div class="clock-hero">
           <div id="liveClock" class="live-time">--:--:--</div>
           <div id="livePersianDate" class="live-date">در حال دریافت تقویم...</div>
@@ -537,19 +852,16 @@
             <span id="moonPhaseVal" class="tele-val">در حال محاسبه...</span>
             <span id="moonIllumVal" class="tele-sub">--% روشنایی</span>
           </div>
-
           <div class="tele-box">
             <span class="tele-lbl">🌤️ وضعیت آب‌وهوا</span>
             <span id="weatherVal" class="tele-val">در حال سنجش...</span>
             <span id="weatherSubVal" class="tele-sub">موقعیت لحظه‌ای</span>
           </div>
-
           <div class="tele-box">
             <span class="tele-lbl">🚪 دروازه ماه (HD)</span>
             <span id="moonGateVal" class="tele-val">--</span>
             <span id="moonGateTheme" class="tele-sub">فیلتر لحظه رفلکتور</span>
           </div>
-
           <div class="tele-box">
             <span class="tele-lbl">📍 مختصات مکانی</span>
             <span id="gpsCoordVal" class="tele-val" style="direction:ltr;text-align:right">--</span>
@@ -559,76 +871,190 @@
       </div>
 
       <div class="btn-row" style="margin-top:12px">
-        <button type="button" class="action-btn gold" onclick="openArchiveModal()">📜 آرشیو سفرهای Komax (<span id="archiveCountBadge">0</span>)</button>
-        <button type="button" class="action-btn" onclick="refreshEnvironment(true)">🔄 بروزرسانی آب‌وهوا و GPS</button>
+        <button type="button" class="action-btn gold" onclick="openArchiveModal()">📜 آرشیو Komax (<span id="archiveCountBadge">0</span>)</button>
+        <button type="button" class="action-btn" onclick="refreshEnvironment(true)">🔄 بروزرسانی GPS و هوا</button>
       </div>
     </div>
 
-    <!-- نمای پس از شروع سفر (پورتال فعال) -->
+    <!-- ===================== قرارگاه سفرِ فعال (۴ تا ۷ روز) ===================== -->
     <div id="activeJourneyView" class="hidden">
-      <div class="active-banner">
-        <div style="font-size:0.84rem;font-weight:800;color:#bbf7d0">
-          <span class="live-dot"></span>
-          <span id="activeKomaxTitle">Komax52 در جریان است</span>
+      <!-- بنر زنده‌ی سفر جاری -->
+      <div class="active-hero-banner">
+        <div class="banner-top-row">
+          <div class="active-title-wrap">
+            <span class="live-pulse-dot"></span>
+            <span id="activeBannerTitle" class="active-code-title">✦ Komax 52 ✦</span>
+          </div>
+          <span id="activeDayBadge" class="day-pill">روز ۱ سفر</span>
         </div>
-        <div id="elapsedTimer" class="elapsed-timer">00:00:00</div>
-        <div style="font-size:0.72rem;color:#cbd5e1">زمانِ سپری‌شده از لحظه‌ی گشوده‌شدنِ دروازه‌ی سفر</div>
+
+        <div class="banner-meta-strip">
+          <span class="meta-chip">⏱️ <b id="activeElapsedBadge" style="direction:ltr">00:00</b></span>
+          <span class="meta-chip" id="activeMoonChip">🌙 --</span>
+          <span class="meta-chip" id="activeWeatherChip">🌤️ --</span>
+          <span class="meta-chip" id="activeOfflineCountChip">💾 ۰ ثبت</span>
+        </div>
       </div>
 
-      <div id="startSnapshotCard" class="snapshot-card"></div>
-
-      <div class="next-stage-placeholder">
-        <div style="font-size:1.15rem;margin-bottom:4px">🌌 فضای آماده‌ی گام‌های بعدی</div>
-        دروازه‌ی این سفر با تمام مختصاتِ کیهانی و زمانی‌اش ثبت شد.<br />
-        در مرحله‌ی بعد، بخش‌های <b>ثبت لحظات و تجربه‌ها</b>، <b>مشاور معنوی سفر</b> و <b>اتصال مستقیم به پوشه‌ی گوگل درایو</b> را دقیقاً همین‌جا اضافه می‌کنیم.
+      <!-- تب‌های قرارگاه -->
+      <div class="hq-tabs">
+        <button id="hqTabBtn-journal" type="button" class="hq-tab-btn active" onclick="switchHqTab('journal')">📝 سفرنامه و حس</button>
+        <button id="hqTabBtn-guide" type="button" class="hq-tab-btn" onclick="switchHqTab('guide')">🧙‍♂️ همسفر و مشاور</button>
+        <button id="hqTabBtn-info" type="button" class="hq-tab-btn" onclick="switchHqTab('info')">⚙️ شناسنامه و پایان</button>
       </div>
 
-      <div class="btn-row">
-        <button type="button" class="action-btn gold" onclick="syncArchiveToDrive(true)">☁️ همگام‌سازی با گوگل درایو</button>
-        <button type="button" class="action-btn" onclick="openArchiveModal()">📜 مشاهده آرشیو</button>
+      <!-- ─── تب ۱: ثبت حس تک‌ضرب + یادداشت/صدا/عکس + تایم‌لاین ─── -->
+      <div id="hqTab-journal" style="display:flex;flex-direction:column;gap:12px">
+        <!-- نوار ۷ حس لحظه‌ای تک‌ضرب -->
+        <div class="glass-card">
+          <div class="section-head">
+            <span class="section-title">💓 ثبت تک‌ضرب حسِ همین لحظه</span>
+            <span class="section-hint">با یک لمس ثبت می‌شود</span>
+          </div>
+          <div id="quickMoodGrid" class="mood-grid"></div>
+        </div>
+
+        <!-- کادر ثبت خاطره + گفتار به متن + عکس -->
+        <div class="glass-card">
+          <div class="section-head">
+            <span class="section-title">✍️ ثبت خاطره، تصویر و صدا</span>
+            <span class="section-hint">ذخیره‌ی فوری آفلاین</span>
+          </div>
+
+          <div id="composerMoodPills" class="mood-tag-row"></div>
+
+          <textarea id="logNoteInput" class="note-textarea" placeholder="چه تجربه‌ای، فکری، مکاشفه‌ای یا منظره‌ای همین الان در جریان است؟ (بنویس یا دکمه میکروفون را بزن)"></textarea>
+
+          <div id="interimSpeechBar" class="interim-speech-bar"></div>
+
+          <div class="composer-tools">
+            <button id="voiceMicBtn" type="button" class="tool-btn" onclick="togglePersianVoice()">🎤 گفتار به متن</button>
+            <button type="button" class="tool-btn" onclick="document.getElementById('cameraFileInput').click()">📸 دوربین</button>
+            <button type="button" class="tool-btn" onclick="document.getElementById('galleryFileInput').click()">🖼️ گالری</button>
+          </div>
+
+          <!-- ورودی‌های مخفی عکس -->
+          <input id="cameraFileInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(this)" />
+          <input id="galleryFileInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoSelected(this)" />
+
+          <div id="pendingPhotosRow" class="pending-photos-row hidden"></div>
+
+          <button id="saveLogBtn" type="button" class="submit-log-btn" onclick="submitRichLog()">✨ ثبت در سفرنامه‌ی این Komax</button>
+        </div>
+
+        <!-- تایم‌لاین و منحنی حس‌های ثبت‌شده -->
+        <div class="glass-card">
+          <div class="section-head">
+            <span class="section-title">📜 تایم‌لاین زنده این سفر</span>
+            <span id="timelineCountLbl" class="section-hint">۰ ثبت</span>
+          </div>
+
+          <div id="moodPulseSummary" class="pulse-summary-row"></div>
+
+          <div class="filter-row">
+            <button id="fltBtn-all" type="button" class="filter-chip active" onclick="setLogFilter('all')">همه</button>
+            <button id="fltBtn-mood" type="button" class="filter-chip" onclick="setLogFilter('mood')">فقط حس‌ها</button>
+            <button id="fltBtn-media" type="button" class="filter-chip" onclick="setLogFilter('media')">متن و عکس</button>
+          </div>
+
+          <div id="timelineContainer"></div>
+        </div>
       </div>
 
-      <div class="btn-row">
-        <button type="button" class="action-btn danger" onclick="finishKomaxJourney()">🏁 پایان این سفر و ثبت در آرشیو</button>
+      <!-- ─── تب ۲: همسفر و مشاور هوش مصنوعی ─── -->
+      <div id="hqTab-guide" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+        <div class="glass-card">
+          <div class="section-head">
+            <span class="section-title">🧙‍♂️ همسفرِ حکیمِ Komax</span>
+            <span class="section-hint">آگاه به حس‌ها و یادداشت‌های این سفر</span>
+          </div>
+
+          <button type="button" class="starter-chip" onclick="useAiStarter(this)">بر اساس حس‌ها و تجربه‌های این سفر تا الان، چه الگویی در حال شکل‌گیری است؟</button>
+          <button type="button" class="starter-chip" onclick="useAiStarter(this)">برای امشب در این خلوت، چه تمرین خودشناسی یا زاویه‌دید تازه‌ای پیشنهاد می‌دهی؟</button>
+          <button type="button" class="starter-chip" onclick="useAiStarter(this)">روی آخرین تجربه‌ای که ثبت کردم عمیق‌تر شو و لایه‌ی پنهانش را باز کن.</button>
+
+          <textarea id="aiGuideInput" class="note-textarea" style="min-height:84px;margin-top:6px" placeholder="هر پرسش، تردید یا ایده‌ای در دل سفر داری از همسفر بپرس..."></textarea>
+
+          <button id="askGuideBtn" type="button" class="submit-log-btn" onclick="askKomaxCompanion()">✨ گفتگو با همسفر</button>
+          <div id="aiGuideError" style="margin-top:8px;font-size:0.73rem;color:#fca5a5;display:none"></div>
+          <div id="aiGuideThread"></div>
+        </div>
+      </div>
+
+      <!-- ─── تب ۳: شناسنامه‌ی آغاز، پشتیبان و پایان سفر ─── -->
+      <div id="hqTab-info" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+        <div id="startSnapshotCard" class="glass-card" style="font-size:0.78rem;line-height:1.9"></div>
+
+        <div class="glass-card" style="font-size:0.76rem;line-height:1.85">
+          <div class="section-title" style="margin-bottom:6px">💾 وضعیت گاوصندوق آفلاین و آرشیو</div>
+          <div id="vaultStatsBox" style="color:#cbd5e1"></div>
+          <div class="btn-row" style="margin-top:10px">
+            <button type="button" class="action-btn gold" onclick="exportCurrentKomaxBackup()">⬇️ دانلود پشتیبان این سفر</button>
+            <button type="button" class="action-btn" onclick="openArchiveModal()">📜 آرشیو سفرهای قبلی</button>
+          </div>
+        </div>
+
+        <div class="glass-card" style="border-color:rgba(239,68,68,0.32)">
+          <div class="section-title" style="color:#fca5a5;margin-bottom:6px">🏁 پایانِ این سفر</div>
+          <div style="font-size:0.74rem;color:#cbd5e1;margin-bottom:10px">
+            هر وقت این سفر ۴ تا ۷ روزه به پایان رسید، با این دکمه پرونده‌ی آن بسته و به‌طور کامل به آرشیو Komax منتقل می‌شود و شماره برای سفر بعدی آماده خواهد شد.
+          </div>
+          <button type="button" class="action-btn danger" style="width:100%" onclick="finishKomaxJourney()">🏁 پایان سفر و ثبت در آرشیو</button>
+        </div>
       </div>
     </div>
+  </div>
+
+  <!-- مودال نمایش تمام‌صفحه عکس (Lightbox) -->
+  <div id="lightboxModal" class="modal" onclick="closeKomaxModal('lightboxModal')">
+    <img id="lightboxImg" class="lightbox-img" src="" alt="تصویر سفرنامه" />
   </div>
 
   <!-- مودال آرشیو کمکس‌ها -->
   <div id="archiveModal" class="modal">
     <div class="modal-box">
-      <h3 class="modal-title">📜 آرشیو سفرهای Komax</h3>
+      <h3 style="margin:0 0 10px;font-size:0.95rem;color:#f5c56b">📜 آرشیو سفرهای Komax</h3>
       <div id="archiveListContainer"></div>
       <div class="btn-row" style="margin-top:10px">
-        <button type="button" class="action-btn gold" onclick="exportArchiveJson()">⬇️ دانلود فایل پشتیبان</button>
+        <button type="button" class="action-btn gold" onclick="exportAllArchiveBackup()">⬇️ پشتیبان کل آرشیو</button>
         <button type="button" class="action-btn" onclick="closeKomaxModal('archiveModal')">بستن</button>
       </div>
     </div>
   </div>
 
-  <!-- مودال اتصال گوگل درایو -->
+  <!-- مودال گوگل درایو (آماده برای مرحله‌ی اتصال پوشه‌ی مادر Komax) -->
   <div id="driveModal" class="modal">
     <div class="modal-box">
-      <h3 class="modal-title">☁️ همگام‌سازی ابری گوگل درایو</h3>
+      <h3 style="margin:0 0 8px;font-size:0.95rem;color:#f5c56b">☁️ همگام‌سازی ابری گوگل درایو</h3>
       <p style="font-size:0.74rem;color:#cbd5e1;line-height:1.8;margin-top:0">
-        تمام اطلاعات کمکس ابتدا به‌صورت آفلاین در گوشی ذخیره می‌شود و در صورت اتصال به آدرس اسکریپت گوگل درایو (مشابه آرشیو رویاها)، خودکار در گوگل درایو تو همگام‌سازی خواهد شد.
+        تمام حس‌ها، یادداشت‌ها و عکس‌ها هم‌اکنون به‌صورت امن و آفلاین داخل <b>گاوصندوق IndexedDB گوشی</b> ذخیره می‌شوند. در گام بعدی، پل اختصاصی گوگل درایو را برای ساخت خودکار پوشه‌ی <b>Komax / Komax52</b> همین‌جا متصل می‌کنیم.
       </p>
-      <label style="display:block;font-size:0.74rem;color:#fde68a;margin-bottom:5px">آدرس وب‌اپ گوگل درایو (Google Apps Script URL):</label>
+      <label style="display:block;font-size:0.73rem;color:#fde68a;margin-bottom:5px">آدرس پل گوگل درایو (Apps Script URL):</label>
       <input id="driveUrlInput" type="url" class="input-field" placeholder="https://script.google.com/macros/s/.../exec" style="direction:ltr" />
       <div id="driveSyncMsg" style="font-size:0.72rem;color:#4ade80;margin-bottom:10px"></div>
       <div class="btn-row">
-        <button type="button" class="action-btn gold" onclick="saveDriveSettings()">ذخیره و تست اتصال</button>
+        <button type="button" class="action-btn gold" onclick="saveDriveSettings()">ذخیره آدرس</button>
         <button type="button" class="action-btn" onclick="closeKomaxModal('driveModal')">بستن</button>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+  <script src="komax-db.js?v=2.0"></script>
   <script>
-    const KOMAX_ACTIVE_KEY = "oldman_komax_active_v1";
-    const KOMAX_ARCHIVE_KEY = "oldman_komax_archive_v1";
     const KOMAX_NEXT_NUM_KEY = "oldman_komax_next_num_v1";
     const KOMAX_DRIVE_URL_KEY = "oldman_komax_drive_url_v1";
+
+    // ۷ حسِ مصوب برای مسیر خودشناسی Komax
+    const KOMAX_MOODS = [
+      { id: "wonder",   icon: "🌌", label: "حیرت و شگفتی" },
+      { id: "peace",    icon: "🕊️", label: "آرامش و سکوت عمیق" },
+      { id: "insight",  icon: "⚡", label: "جرقه و مکاشفه" },
+      { id: "astral",   icon: "🌀", label: "فراحسی / فرافکنی" },
+      { id: "sync",     icon: "✨", label: "هم‌زمانی عجیب" },
+      { id: "joy",      icon: "🔥", label: "شعف و رهایی" },
+      { id: "heavy",    icon: "🌑", label: "سنگینی / عبور از چالش" }
+    ];
 
     const MANDALA = [41,19,13,49,30,55,37,63,22,36,25,17,21,51,42,3,27,24,2,23,8,20,16,35,45,12,15,52,39,53,62,56,31,33,7,4,29,59,40,64,47,6,46,18,48,57,32,50,28,44,1,43,14,34,9,5,26,11,10,58,38,54,61,60];
     const GATE_THEMES = {
@@ -650,8 +1076,7 @@
       lat: 35.6892,
       lon: 51.3890,
       gpsLabel: "تهران (پیش‌فرض)",
-      weatherText: "در حال دریافت...",
-      tempC: null,
+      weatherText: "در حال سنجش...",
       moonPhaseName: "--",
       moonEmoji: "🌙",
       moonIllum: 0,
@@ -662,14 +1087,46 @@
     let nextKomaxNum = Number(localStorage.getItem(KOMAX_NEXT_NUM_KEY)) || 52;
     let activeJourney = null;
     let archiveList = [];
+    let activeMediaMap = new Map(); // mediaId -> dataUrl (cache for current journey)
+    let selectedComposerMood = "";
+    let pendingPhotos = []; // [{ dataUrl, sizeKB, width, height }]
+    let currentLogFilter = "all";
+
+    // Speech-to-Text state
+    let recognition = null;
+    let isListening = false;
 
     function norm(x) { return ((x % 360) + 360) % 360; }
 
-    function calcMoonTelemetry(now) {
-      let moonLon = 0;
-      let phaseDeg = 0;
-      let illumPct = 50;
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toastBar");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function getJourneyDayNumber(startTs, targetTs = Date.now()) {
+      const s = new Date(startTs);
+      const t = new Date(targetTs);
+      const sMid = new Date(s.getFullYear(), s.getMonth(), s.getDate()).getTime();
+      const tMid = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+      const diff = Math.floor((tMid - sMid) / 86400000);
+      return Math.max(1, diff + 1);
+    }
+
+    function calcMoonTelemetry(now = new Date()) {
+      let moonLon = 0, phaseDeg = 0, illumPct = 50;
       if (window.Astronomy) {
         const A = window.Astronomy;
         moonLon = norm(A.EclipticGeoMoon(now).lon);
@@ -697,11 +1154,11 @@
       const gate = MANDALA[idx];
 
       let name = "هلال افزاینده", emoji = "🌒";
-      if (phaseDeg < 22.5 || phaseDeg >= 337.5) { name = "ماه نو (محاق)"; emoji = "🌑"; }
+      if (phaseDeg < 22.5 || phaseDeg >= 337.5) { name = "ماه نو"; emoji = "🌑"; }
       else if (phaseDeg < 67.5) { name = "هلال افزاینده"; emoji = "🌒"; }
       else if (phaseDeg < 112.5) { name = "تربیع اول"; emoji = "🌓"; }
       else if (phaseDeg < 157.5) { name = "کوژماه افزاینده"; emoji = "🌔"; }
-      else if (phaseDeg < 202.5) { name = "ماه کامل (بدر)"; emoji = "🌕"; }
+      else if (phaseDeg < 202.5) { name = "ماه کامل"; emoji = "🌕"; }
       else if (phaseDeg < 247.5) { name = "کوژماه کاهنده"; emoji = "🌖"; }
       else if (phaseDeg < 292.5) { name = "تربیع آخر"; emoji = "🌗"; }
       else { name = "هلال کاهنده"; emoji = "🌘"; }
@@ -714,7 +1171,7 @@
     }
 
     function weatherCodeToPersian(code) {
-      if (code === 0) return "☀️ صاف و شفاف";
+      if (code === 0) return "☀️ صاف";
       if (code <= 3) return "⛅ نیمه‌ابری";
       if (code <= 48) return "🌫️ مه‌آلود";
       if (code <= 67) return "🌧️ بارانی";
@@ -732,66 +1189,87 @@
         const data = await res.json();
         const cw = data.current_weather;
         if (cw) {
-          envState.tempC = Math.round(cw.temperature);
-          envState.weatherText = `${weatherCodeToPersian(cw.weathercode)} • ${envState.tempC}°C`;
-          document.getElementById("weatherVal").textContent = envState.weatherText;
-          document.getElementById("weatherSubVal").textContent = `باد ${Math.round(cw.windspeed)} km/h`;
+          envState.weatherText = `${weatherCodeToPersian(cw.weathercode)} ${Math.round(cw.temperature)}°C`;
+          const wv = document.getElementById("weatherVal");
+          const ws = document.getElementById("weatherSubVal");
+          if (wv) wv.textContent = envState.weatherText;
+          if (ws) ws.textContent = `باد ${Math.round(cw.windspeed)} km/h`;
+          updateActiveBannerChips();
           return;
         }
       } catch (e) {}
-      envState.weatherText = "حالت آفلاین";
-      document.getElementById("weatherVal").textContent = "آفلاین (بدون نت)";
-      document.getElementById("weatherSubVal").textContent = "هنگام اتصال بروز می‌شود";
+      envState.weatherText = "آفلاین";
+      const wv = document.getElementById("weatherVal");
+      if (wv) wv.textContent = "آفلاین (بدون نت)";
+      updateActiveBannerChips();
     }
 
     function refreshEnvironment(requestGps) {
       calcMoonTelemetry(new Date());
-      document.getElementById("moonPhaseVal").textContent = `${envState.moonEmoji} ${envState.moonPhaseName}`;
-      document.getElementById("moonIllumVal").textContent = `${envState.moonIllum}% روشنایی`;
-      document.getElementById("moonGateVal").textContent = envState.moonGateStr;
-      document.getElementById("moonGateTheme").textContent = envState.moonGateTheme;
+      const mp = document.getElementById("moonPhaseVal");
+      const mi = document.getElementById("moonIllumVal");
+      const mg = document.getElementById("moonGateVal");
+      const mt = document.getElementById("moonGateTheme");
+      if (mp) mp.textContent = `${envState.moonEmoji} ${envState.moonPhaseName}`;
+      if (mi) mi.textContent = `${envState.moonIllum}% روشنایی`;
+      if (mg) mg.textContent = envState.moonGateStr;
+      if (mt) mt.textContent = envState.moonGateTheme;
+      updateActiveBannerChips();
 
       if (requestGps && navigator.geolocation) {
-        document.getElementById("gpsStatusVal").textContent = "در حال دریافت GPS...";
         navigator.geolocation.getCurrentPosition(
-          pos => {
+          (pos) => {
             envState.lat = pos.coords.latitude;
             envState.lon = pos.coords.longitude;
             envState.gpsLabel = "GPS قفل شد ✓";
-            document.getElementById("gpsCoordVal").textContent = `${envState.lat.toFixed(3)}, ${envState.lon.toFixed(3)}`;
-            document.getElementById("gpsStatusVal").textContent = envState.gpsLabel;
+            const gc = document.getElementById("gpsCoordVal");
+            const gs = document.getElementById("gpsStatusVal");
+            if (gc) gc.textContent = `${envState.lat.toFixed(3)}, ${envState.lon.toFixed(3)}`;
+            if (gs) gs.textContent = envState.gpsLabel;
             fetchWeather(envState.lat, envState.lon);
           },
           () => {
-            document.getElementById("gpsCoordVal").textContent = `${envState.lat.toFixed(3)}, ${envState.lon.toFixed(3)}`;
-            document.getElementById("gpsStatusVal").textContent = "موقعیت پیش‌فرض";
+            const gc = document.getElementById("gpsCoordVal");
+            const gs = document.getElementById("gpsStatusVal");
+            if (gc) gc.textContent = `${envState.lat.toFixed(3)}, ${envState.lon.toFixed(3)}`;
+            if (gs) gs.textContent = "موقعیت پیش‌فرض";
             fetchWeather(envState.lat, envState.lon);
           },
-          { enableHighAccuracy: true, timeout: 7000 }
+          { enableHighAccuracy: false, timeout: 7000 }
         );
       } else {
-        document.getElementById("gpsCoordVal").textContent = `${envState.lat.toFixed(3)}, ${envState.lon.toFixed(3)}`;
         fetchWeather(envState.lat, envState.lon);
       }
     }
 
+    function updateActiveBannerChips() {
+      if (!activeJourney) return;
+      const mc = document.getElementById("activeMoonChip");
+      const wc = document.getElementById("activeWeatherChip");
+      const oc = document.getElementById("activeOfflineCountChip");
+      if (mc) mc.textContent = `${envState.moonEmoji} ${envState.moonGateStr}`;
+      if (wc) wc.textContent = envState.weatherText;
+      if (oc) oc.textContent = `💾 ${(activeJourney.logs || []).length} ثبت`;
+    }
+
     function updateClocks() {
       const now = new Date();
-      const timeStr = now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      const dateStr = now.toLocaleDateString("fa-IR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
       const clkEl = document.getElementById("liveClock");
       const dtEl = document.getElementById("livePersianDate");
-      if (clkEl) clkEl.textContent = timeStr;
-      if (dtEl) dtEl.textContent = dateStr;
+      if (clkEl) clkEl.textContent = now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      if (dtEl) dtEl.textContent = now.toLocaleDateString("fa-IR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 
       if (activeJourney) {
         const diffSec = Math.max(0, Math.floor((Date.now() - activeJourney.startedAt) / 1000));
         const days = Math.floor(diffSec / 86400);
         const hrs = String(Math.floor((diffSec % 86400) / 3600)).padStart(2, "0");
         const mins = String(Math.floor((diffSec % 3600) / 60)).padStart(2, "0");
-        const secs = String(diffSec % 60).padStart(2, "0");
-        const el = document.getElementById("elapsedTimer");
-        if (el) el.textContent = days > 0 ? `${days}d ${hrs}:${mins}:${secs}` : `${hrs}:${mins}:${secs}`;
+        const badge = document.getElementById("activeElapsedBadge");
+        if (badge) badge.textContent = days > 0 ? `${days}d ${hrs}:${mins}` : `${hrs}:${mins}`;
+
+        const dayNum = getJourneyDayNumber(activeJourney.startedAt);
+        const dayEl = document.getElementById("activeDayBadge");
+        if (dayEl) dayEl.textContent = `روز ${dayNum} سفر`;
       }
     }
 
@@ -821,12 +1299,6 @@
       } catch (e) {}
     }
 
-    function updateEditionLabels() {
-      const code = "Komax" + nextKomaxNum;
-      document.getElementById("komaxEditionLabel").textContent = activeJourney ? activeJourney.code : code;
-      document.getElementById("orbCodeLabel").textContent = code;
-    }
-
     function editKomaxNumber() {
       if (activeJourney) return;
       const val = prompt("شماره سفر Komax را وارد کن (مثلاً 52):", String(nextKomaxNum));
@@ -838,21 +1310,30 @@
       }
     }
 
+    function updateEditionLabels() {
+      const code = "Komax" + nextKomaxNum;
+      const lbl = document.getElementById("komaxEditionLabel");
+      const orb = document.getElementById("orbCodeLabel");
+      if (lbl) lbl.textContent = code;
+      if (orb) orb.textContent = code;
+    }
+
+    // ==================== شروع سفر و افکت پرنور ====================
     function initiateKomaxJourney() {
       const flash = document.getElementById("cosmicFlash");
       const now = new Date();
       calcMoonTelemetry(now);
-
       playPortalChime();
 
-      // پرنور شدن صفحه
       flash.classList.remove("flash-out");
       flash.classList.add("flash-in");
 
       const newJourney = {
         id: "komax_" + Date.now(),
-        code: "Komax" + nextKomaxNum,
+        code: "Komax " + nextKomaxNum,
+        folderName: "Komax" + nextKomaxNum,
         number: nextKomaxNum,
+        status: "active",
         startedAt: now.getTime(),
         startDateFa: now.toLocaleDateString("fa-IR", { weekday: "long", year: "numeric", month: "long", day: "numeric" }),
         startTimeFa: now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }),
@@ -862,104 +1343,695 @@
         weather: envState.weatherText,
         coords: `${envState.lat.toFixed(4)}, ${envState.lon.toFixed(4)}`,
         logs: [],
-        endedAt: null
+        aiChats: [],
+        endedAt: null,
+        synced: false
       };
 
-      setTimeout(() => {
+      setTimeout(async () => {
         activeJourney = newJourney;
-        localStorage.setItem(KOMAX_ACTIVE_KEY, JSON.stringify(activeJourney));
-        renderUIState();
-        syncArchiveToDrive(false);
-
-        // بازگشت نرم نور به حالت عادی
+        activeMediaMap.clear();
+        await window.KomaxDB.saveJourney(activeJourney);
+        renderMainView();
         flash.classList.remove("flash-in");
         flash.classList.add("flash-out");
+        showToast(`✦ دروازه‌ی ${activeJourney.code} گشوده شد`);
       }, 420);
     }
 
-    function finishKomaxJourney() {
+    // ==================== رندر کلیدهای ۷ حس ====================
+    function renderMoodSelectors() {
+      const quickGrid = document.getElementById("quickMoodGrid");
+      if (quickGrid) {
+        quickGrid.innerHTML = KOMAX_MOODS.map(m => `
+          <button type="button" class="mood-btn" onclick="quickLogMood('${m.id}')">
+            <span>${m.icon}</span>
+            <span>${m.label}</span>
+          </button>
+        `).join("");
+      }
+
+      const pillsBox = document.getElementById("composerMoodPills");
+      if (pillsBox) {
+        pillsBox.innerHTML =
+          `<button type="button" class="mood-tag-pill ${selectedComposerMood === "" ? "selected" : ""}" onclick="selectComposerMood('')">بدون برچسب حس</button>` +
+          KOMAX_MOODS.map(m => `
+            <button type="button" class="mood-tag-pill ${selectedComposerMood === m.id ? "selected" : ""}" onclick="selectComposerMood('${m.id}')">
+              ${m.icon} ${m.label}
+            </button>
+          `).join("");
+      }
+    }
+
+    function selectComposerMood(moodId) {
+      selectedComposerMood = moodId;
+      renderMoodSelectors();
+    }
+
+    // ثبتِ تک‌ضرب حسِ لحظه
+    async function quickLogMood(moodId) {
       if (!activeJourney) return;
-      if (!confirm(`آیا می‌خواهی سفر ${activeJourney.code} را به پایان برسانی و در آرشیو ثبت کنی؟`)) return;
+      const mood = KOMAX_MOODS.find(m => m.id === moodId);
+      if (!mood) return;
 
-      activeJourney.endedAt = Date.now();
-      activeJourney.endDateFa = new Date().toLocaleDateString("fa-IR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-      activeJourney.endTimeFa = new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+      if (navigator.vibrate) try { navigator.vibrate(35); } catch (e) {}
 
-      archiveList.unshift(activeJourney);
-      localStorage.setItem(KOMAX_ARCHIVE_KEY, JSON.stringify(archiveList));
-      localStorage.removeItem(KOMAX_ACTIVE_KEY);
+      const now = new Date();
+      calcMoonTelemetry(now);
+
+      const entry = {
+        id: "log_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+        type: "mood",
+        moodId: mood.id,
+        moodIcon: mood.icon,
+        moodLabel: mood.label,
+        text: "",
+        photoIds: [],
+        createdAt: now.getTime(),
+        dayNum: getJourneyDayNumber(activeJourney.startedAt, now.getTime()),
+        timeFa: now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }),
+        dateFa: now.toLocaleDateString("fa-IR", { month: "short", day: "numeric" }),
+        moonGate: envState.moonGateStr,
+        moonPhase: `${envState.moonEmoji} ${envState.moonPhaseName}`,
+        weather: envState.weatherText,
+        synced: false
+      };
+
+      activeJourney.logs = activeJourney.logs || [];
+      activeJourney.logs.unshift(entry);
+      activeJourney.synced = false;
+      await window.KomaxDB.saveJourney(activeJourney);
+
+      updateActiveBannerChips();
+      renderTimelineAndPulse();
+      renderVaultStats();
+      showToast(`${mood.icon} «${mood.label}» ثبت شد ✓`);
+    }
+
+    // ==================== مدیریت عکس‌ها ====================
+    async function handlePhotoSelected(inputEl) {
+      const files = Array.from(inputEl.files || []);
+      if (!files.length) return;
+
+      showToast("در حال بهینه‌سازی تصویر...");
+      for (const file of files) {
+        try {
+          const compressed = await window.KomaxDB.compressImageFile(file, 1280, 0.78);
+          pendingPhotos.push(compressed);
+        } catch (err) {
+          showToast("خطا در پردازش یکی از عکس‌ها");
+        }
+      }
+      inputEl.value = "";
+      renderPendingPhotos();
+    }
+
+    function renderPendingPhotos() {
+      const box = document.getElementById("pendingPhotosRow");
+      if (!box) return;
+      if (pendingPhotos.length === 0) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML = pendingPhotos.map((p, idx) => `
+        <div class="pending-thumb">
+          <img src="${p.dataUrl}" alt="پیش‌نمایش" />
+          <button type="button" class="remove-thumb-btn" onclick="removePendingPhoto(${idx})">✕</button>
+        </div>
+      `).join("");
+    }
+
+    function removePendingPhoto(idx) {
+      pendingPhotos.splice(idx, 1);
+      renderPendingPhotos();
+    }
+
+    // ==================== گفتار به متن فارسی (fa-IR) ====================
+    function togglePersianVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById("voiceMicBtn");
+      const bar = document.getElementById("interimSpeechBar");
+      const noteBox = document.getElementById("logNoteInput");
+
+      if (!SpeechRec) {
+        showToast("مرورگر این بخش را ساپورت نمی‌کند؛ از میکروفون کیبورد استفاده کن.");
+        return;
+      }
+
+      if (isListening && recognition) {
+        isListening = false;
+        try { recognition.stop(); } catch (e) {}
+        btn.classList.remove("recording");
+        btn.textContent = "🎤 گفتار به متن";
+        bar.classList.remove("active");
+        bar.textContent = "";
+        return;
+      }
+
+      recognition = new SpeechRec();
+      recognition.lang = "fa-IR";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        isListening = true;
+        btn.classList.add("recording");
+        btn.textContent = "⏹️ توقف ضبط";
+        bar.classList.add("active");
+        bar.textContent = "🎙️ در حال شنیدن صدای فارسی تو...";
+      };
+
+      recognition.onresult = (event) => {
+        let interim = "";
+        let finalizedChunk = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalizedChunk += transcript.trim() + " ";
+          } else {
+            interim += transcript;
+          }
+        }
+        if (finalizedChunk) {
+          const cur = noteBox.value.trim();
+          noteBox.value = cur ? (cur + " " + finalizedChunk.trim()) : finalizedChunk.trim();
+        }
+        bar.textContent = interim ? ("🎙️ " + interim) : "🎙️ در حال شنیدن صدای فارسی تو...";
+      };
+
+      recognition.onerror = (ev) => {
+        isListening = false;
+        btn.classList.remove("recording");
+        btn.textContent = "🎤 گفتار به متن";
+        bar.classList.remove("active");
+        if (ev.error === "network") {
+          showToast("برای میکروفون مرورگر نت لازم است (در حالت آفلاین از میکروفون کیبورد گوشی بزن).");
+        } else if (ev.error === "not-allowed") {
+          showToast("اجازه دسترسی به میکروفون داده نشد.");
+        }
+      };
+
+      recognition.onend = () => {
+        if (isListening) {
+          // ادامه ضبط روان در اندروید تا زمانی که کاربر خودش توقف بزند
+          try { recognition.start(); } catch (e) {
+            isListening = false;
+            btn.classList.remove("recording");
+            btn.textContent = "🎤 گفتار به متن";
+            bar.classList.remove("active");
+          }
+        } else {
+          btn.classList.remove("recording");
+          btn.textContent = "🎤 گفتار به متن";
+          bar.classList.remove("active");
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        showToast("خطا در شروع میکروفون");
+      }
+    }
+
+    // ==================== ثبت یادداشت + عکس در گاوصندوق ====================
+    async function submitRichLog() {
+      if (!activeJourney) return;
+      const noteEl = document.getElementById("logNoteInput");
+      const text = (noteEl.value || "").trim();
+
+      if (!text && pendingPhotos.length === 0 && !selectedComposerMood) {
+        showToast("متن، عکس یا یک حس را انتخاب کن.");
+        return;
+      }
+
+      if (isListening) togglePersianVoice();
+
+      const btn = document.getElementById("saveLogBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ در حال ذخیره در گاوصندوق آفلاین...";
+
+      try {
+        const now = new Date();
+        calcMoonTelemetry(now);
+        const savedPhotoIds = [];
+
+        for (let i = 0; i < pendingPhotos.length; i++) {
+          const p = pendingPhotos[i];
+          const mediaId = "img_" + now.getTime() + "_" + i + "_" + Math.floor(Math.random() * 999);
+          await window.KomaxDB.saveMedia({
+            id: mediaId,
+            journeyId: activeJourney.id,
+            dataUrl: p.dataUrl,
+            sizeKB: p.sizeKB,
+            createdAt: now.getTime(),
+            synced: false
+          });
+          activeMediaMap.set(mediaId, p.dataUrl);
+          savedPhotoIds.push(mediaId);
+        }
+
+        const moodObj = KOMAX_MOODS.find(m => m.id === selectedComposerMood);
+
+        const entry = {
+          id: "log_" + now.getTime() + "_" + Math.floor(Math.random() * 999),
+          type: (text || savedPhotoIds.length) ? "note" : "mood",
+          moodId: moodObj ? moodObj.id : "",
+          moodIcon: moodObj ? moodObj.icon : "",
+          moodLabel: moodObj ? moodObj.label : "",
+          text,
+          photoIds: savedPhotoIds,
+          createdAt: now.getTime(),
+          dayNum: getJourneyDayNumber(activeJourney.startedAt, now.getTime()),
+          timeFa: now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }),
+          dateFa: now.toLocaleDateString("fa-IR", { month: "short", day: "numeric" }),
+          moonGate: envState.moonGateStr,
+          moonPhase: `${envState.moonEmoji} ${envState.moonPhaseName}`,
+          weather: envState.weatherText,
+          synced: false
+        };
+
+        activeJourney.logs = activeJourney.logs || [];
+        activeJourney.logs.unshift(entry);
+        activeJourney.synced = false;
+        await window.KomaxDB.saveJourney(activeJourney);
+
+        noteEl.value = "";
+        pendingPhotos = [];
+        selectedComposerMood = "";
+        renderPendingPhotos();
+        renderMoodSelectors();
+        updateActiveBannerChips();
+        renderTimelineAndPulse();
+        renderVaultStats();
+        showToast("✨ با موفقیت در سفرنامه ذخیره شد");
+      } catch (e) {
+        showToast("خطا در ذخیره: " + (e.message || ""));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ ثبت در سفرنامه‌ی این Komax";
+      }
+    }
+
+    async function deleteTimelineLog(logId) {
+      if (!activeJourney) return;
+      if (!confirm("این مورد از سفرنامه حذف شود؟")) return;
+
+      const target = (activeJourney.logs || []).find(l => l.id === logId);
+      if (target && Array.isArray(target.photoIds)) {
+        for (const pid of target.photoIds) {
+          await window.KomaxDB.deleteMedia(pid);
+          activeMediaMap.delete(pid);
+        }
+      }
+
+      activeJourney.logs = (activeJourney.logs || []).filter(l => l.id !== logId);
+      await window.KomaxDB.saveJourney(activeJourney);
+      updateActiveBannerChips();
+      renderTimelineAndPulse();
+      renderVaultStats();
+      showToast("حذف شد");
+    }
+
+    function setLogFilter(flt) {
+      currentLogFilter = flt;
+      ["all", "mood", "media"].forEach(k => {
+        document.getElementById("fltBtn-" + k)?.classList.toggle("active", k === flt);
+      });
+      renderTimelineAndPulse();
+    }
+
+    function renderTimelineAndPulse() {
+      if (!activeJourney) return;
+      const logs = activeJourney.logs || [];
+      document.getElementById("timelineCountLbl").textContent = `${logs.length} ثبت`;
+
+      // خلاصه نبض احساسی سفر
+      const counts = {};
+      logs.forEach(l => {
+        if (l.moodId) counts[l.moodId] = (counts[l.moodId] || 0) + 1;
+      });
+      const pulseBox = document.getElementById("moodPulseSummary");
+      const summaryItems = KOMAX_MOODS.filter(m => counts[m.id] > 0);
+      pulseBox.innerHTML = summaryItems.length > 0
+        ? summaryItems.map(m => `<span class="pulse-stat-chip">${m.icon} ${m.label}: ${counts[m.id]}</span>`).join("")
+        : "";
+
+      const filtered = logs.filter(l => {
+        if (currentLogFilter === "mood") return Boolean(l.moodId);
+        if (currentLogFilter === "media") return Boolean(l.text || (l.photoIds && l.photoIds.length));
+        return true;
+      });
+
+      const box = document.getElementById("timelineContainer");
+      if (filtered.length === 0) {
+        box.innerHTML = `<div style="text-align:center;color:#94a3b8;font-size:0.78rem;padding:18px 6px">هنوز لحظه‌ای در این بخش ثبت نشده است. با اولین حس یا یادداشت، برگِ نخست ${escapeHtml(activeJourney.code)} رقم می‌خورد.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(l => {
+        const cls = l.type === "ai" ? "ai-saved" : (l.type === "mood" ? "mood-only" : "");
+        const photosHtml = (l.photoIds && l.photoIds.length > 0)
+          ? `<div class="entry-photos-grid">` + l.photoIds.map(pid => {
+              const src = activeMediaMap.get(pid) || "";
+              return src ? `<img class="entry-photo-img" src="${src}" onclick="openLightbox('${pid}')" alt="عکس سفر" />` : "";
+            }).join("") + `</div>`
+          : "";
+
+        return `
+          <div class="timeline-entry ${cls}">
+            <div class="entry-top">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span class="entry-day-badge">روز ${l.dayNum || 1}</span>
+                ${l.moodLabel ? `<span class="entry-mood-pill">${l.moodIcon} ${escapeHtml(l.moodLabel)}</span>` : ""}
+                ${l.type === "ai" ? `<span class="entry-mood-pill" style="background:rgba(56,189,248,0.2);color:#bae6fd">🧙‍♂️ بازتاب همسفر</span>` : ""}
+              </div>
+              <span style="font-size:0.68rem;color:#94a3b8">${escapeHtml(l.dateFa || "")} • ${escapeHtml(l.timeFa || "")}</span>
+            </div>
+            ${l.text ? `<div class="entry-text">${escapeHtml(l.text)}</div>` : ""}
+            ${photosHtml}
+            <div class="entry-footer">
+              <span>${escapeHtml(l.moonPhase || "")} • ${escapeHtml(l.moonGate || "")} • ${escapeHtml(l.weather || "")}</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="color:${l.synced ? "#4ade80" : "#fde68a"}">${l.synced ? "☁️ درایو" : "💾 آفلاین"}</span>
+                <button type="button" class="mini-del-btn" onclick="deleteTimelineLog('${l.id}')">حذف ✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openLightbox(mediaId) {
+      const src = activeMediaMap.get(mediaId);
+      if (!src) return;
+      document.getElementById("lightboxImg").src = src;
+      openKomaxModal("lightboxModal");
+    }
+
+    // ==================== همسفر و مشاور هوش مصنوعی Komax ====================
+    function useAiStarter(btn) {
+      const box = document.getElementById("aiGuideInput");
+      if (box && btn) {
+        box.value = btn.textContent.trim();
+        box.focus();
+      }
+    }
+
+    function cleanPersianOutput(rawText) {
+      const txt = String(rawText || "").trim();
+      if (!txt) return "";
+      const lines = txt.split(/\r?\n/);
+      const persianRegex = /[\u0600-\u06FF]/;
+      const firstIdx = lines.findIndex(l => persianRegex.test(l));
+      if (firstIdx > 0 && !persianRegex.test(lines.slice(0, firstIdx).join("\n"))) {
+        return lines.slice(firstIdx).join("\n").trim();
+      }
+      return txt;
+    }
+
+    async function askKomaxCompanion() {
+      if (!activeJourney) return;
+      const qBox = document.getElementById("aiGuideInput");
+      const errBox = document.getElementById("aiGuideError");
+      const btn = document.getElementById("askGuideBtn");
+      const question = (qBox.value || "").trim();
+      if (!question) {
+        showToast("پرسش یا تأملت را بنویس.");
+        return;
+      }
+
+      const savedProv = localStorage.getItem("oldman_sage_provider_v1") || localStorage.getItem("oldman_prov") || "gemini";
+      const activeProv = savedProv === "openrouter" ? "openrouter" : "gemini";
+      const apiKey = activeProv === "openrouter"
+        ? (localStorage.getItem("oldman_sage_openrouter_key_v1") || "").trim()
+        : (
+            (localStorage.getItem("oldman_sage_gemini_key_v1") || "").trim() ||
+            (localStorage.getItem("oldman_sage_custom_api_key_v1") || "").trim() ||
+            (localStorage.getItem("oldman_key") || "").trim()
+          );
+
+      if (!apiKey) {
+        errBox.style.display = "block";
+        errBox.textContent = "⚠️ کلید هوش مصنوعی یافت نشد. یک بار در صفحه‌ی «پیرمرد» کلید را ذخیره کن.";
+        return;
+      }
+
+      errBox.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "🧙‍♂️ همسفر در حال مرور سفرنامه‌ی تو...";
+
+      const logs = activeJourney.logs || [];
+      const dayNum = getJourneyDayNumber(activeJourney.startedAt);
+      const recentSummary = logs.slice(0, 15).map(l =>
+        `[روز ${l.dayNum || 1} - ${l.timeFa}] ${l.moodLabel ? "(" + l.moodLabel + ") " : ""}${l.text || "(ثبت حس لحظه‌ای)"}`
+      ).join("\n");
+
+      const systemPrompt = [
+        "شما «همسفرِ حکیمِ Komax» هستید؛ همراهی صمیمی، عمیق، شاعرانه و آگاه به خودشناسی، تجربه‌های فراحسی و چارت رفلکتور ۶/۲ شهریار.",
+        "کل پاسخ باید کاملاً به زبان فارسی روان و مستقیم باشد؛ بدون هیچ یادداشت انگلیسی.",
+        "پاسخ را بر پایه‌ی حال‌وهوا، حس‌ها و یادداشت‌های واقعی همین سفر بنویس؛ عمق معنا را باز کن، از کلیشه‌های خشک دوری کن و در پایان یک تمرین یا زاویه‌دید الهام‌بخش پیشنهاد بده."
+      ].join("\n");
+
+      const userPrompt = [
+        `سفر جاری: ${activeJourney.code} (روز ${dayNum} سفر)`,
+        `آغاز سفر: ${activeJourney.startDateFa} ساعت ${activeJourney.startTimeFa} | فاز ماه: ${activeJourney.moonPhase}`,
+        `وضعیت فعلی آسمان: ${envState.moonEmoji} ${envState.moonPhaseName} | ${envState.moonGateStr} (${envState.moonGateTheme})`,
+        `خلاصه ثبت‌های اخیر شهریار در این سفر:`,
+        recentSummary || "(هنوز یادداشتی ثبت نشده و در ابتدای سفر است)",
+        ``,
+        `پرسش شهریار: ${question}`
+      ].join("\n");
+
+      try {
+        let aiText = "";
+        let usedLabel = "";
+
+        if (activeProv === "openrouter") {
+          const orModel = (localStorage.getItem("oldman_sage_openrouter_model_v1") || "openai/gpt-4o-mini").trim();
+          const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + apiKey,
+              "HTTP-Referer": location.origin || "https://shahriark5-art.github.io",
+              "X-Title": "OLDMAN Komax Guide"
+            },
+            body: JSON.stringify({
+              model: orModel,
+              messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+              temperature: 0.82,
+              max_tokens: 4096
+            })
+          });
+          if (!res.ok) throw new Error(`OpenRouter (${res.status})`);
+          const data = await res.json();
+          aiText = cleanPersianOutput(data?.choices?.[0]?.message?.content || "");
+          usedLabel = "OpenRouter • " + orModel;
+        } else {
+          const gemModel = (localStorage.getItem("oldman_sage_gemini_model_v3") || "gemini-3.6-flash").trim().replace(/^models\//, "");
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.82, maxOutputTokens: 8192 }
+            })
+          });
+          if (!res.ok) throw new Error(`Gemini (${gemModel} - ${res.status})`);
+          const data = await res.json();
+          const rawOut = data?.candidates?.[0]?.content?.parts
+            ?.filter(p => !p.thought)
+            ?.map(p => p.text || "")
+            .join("\n")
+            .trim() || "";
+          aiText = cleanPersianOutput(rawOut);
+          usedLabel = "Gemini • " + gemModel;
+        }
+
+        if (!aiText) throw new Error("پاسخ خالی دریافت شد.");
+
+        activeJourney.aiChats = activeJourney.aiChats || [];
+        activeJourney.aiChats.unshift({
+          id: "ai_" + Date.now(),
+          question,
+          answer: aiText,
+          meta: `${new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" })} • ${usedLabel}`
+        });
+        await window.KomaxDB.saveJourney(activeJourney);
+        qBox.value = "";
+        renderAiGuideThread();
+      } catch (err) {
+        errBox.style.display = "block";
+        errBox.textContent = "⚠️ خطا در ارتباط با هوش مصنوعی: " + (err.message || "اتصال برقرار نشد.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ گفتگو با همسفر";
+      }
+    }
+
+    function renderAiGuideThread() {
+      const box = document.getElementById("aiGuideThread");
+      if (!box || !activeJourney) return;
+      const chats = activeJourney.aiChats || [];
+      if (chats.length === 0) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = chats.map(c => `
+        <div class="ai-msg-card">
+          <div style="font-size:0.76rem;font-weight:800;color:#fde68a;margin-bottom:6px">❓ ${escapeHtml(c.question)}</div>
+          <div style="font-size:0.81rem;color:#f1f5f9;white-space:pre-line;line-height:1.9;text-align:justify">${escapeHtml(c.answer)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding-top:7px;border-top:1px dashed rgba(255,255,255,0.1)">
+            <span style="font-size:0.65rem;color:#94a3b8">${escapeHtml(c.meta || "")}</span>
+            <button type="button" class="filter-chip" onclick="pinAiAnswerToTimeline('${c.id}')">📌 ذخیره در تایم‌لاین</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function pinAiAnswerToTimeline(chatId) {
+      if (!activeJourney) return;
+      const target = (activeJourney.aiChats || []).find(c => c.id === chatId);
+      if (!target) return;
+      const now = new Date();
+      calcMoonTelemetry(now);
+      activeJourney.logs.unshift({
+        id: "log_ai_" + Date.now(),
+        type: "ai",
+        moodId: "",
+        moodIcon: "",
+        moodLabel: "",
+        text: `پرسش: ${target.question}\n\nبازتاب همسفر:\n${target.answer}`,
+        photoIds: [],
+        createdAt: now.getTime(),
+        dayNum: getJourneyDayNumber(activeJourney.startedAt, now.getTime()),
+        timeFa: now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }),
+        dateFa: now.toLocaleDateString("fa-IR", { month: "short", day: "numeric" }),
+        moonGate: envState.moonGateStr,
+        moonPhase: `${envState.moonEmoji} ${envState.moonPhaseName}`,
+        weather: envState.weatherText,
+        synced: false
+      });
+      await window.KomaxDB.saveJourney(activeJourney);
+      renderTimelineAndPulse();
+      updateActiveBannerChips();
+      showToast("📌 به تایم‌لاین سفرنامه اضافه شد");
+    }
+
+    // ==================== تب‌ها، شناسنامه، پشتیبان و پایان سفر ====================
+    function switchHqTab(tabKey) {
+      ["journal", "guide", "info"].forEach(k => {
+        document.getElementById("hqTabBtn-" + k)?.classList.toggle("active", k === tabKey);
+        const panel = document.getElementById("hqTab-" + k);
+        if (panel) panel.classList.toggle("hidden", k !== tabKey);
+      });
+      if (tabKey === "info") renderVaultStats();
+    }
+
+    function renderVaultStats() {
+      if (!activeJourney) return;
+      const snap = document.getElementById("startSnapshotCard");
+      if (snap) {
+        snap.innerHTML = `
+          <div class="section-title" style="margin-bottom:6px">📍 شناسنامه لحظه‌ی آغاز ${escapeHtml(activeJourney.code)}</div>
+          <div>📅 <b>تاریخ و ساعت:</b> ${escapeHtml(activeJourney.startDateFa)} — ساعت ${escapeHtml(activeJourney.startTimeFa)}</div>
+          <div>🌙 <b>فاز ماه:</b> ${escapeHtml(activeJourney.moonPhase)}</div>
+          <div>🚪 <b>دروازه ماه:</b> ${escapeHtml(activeJourney.moonGate)}</div>
+          <div>🌤️ <b>آب‌وهوا:</b> ${escapeHtml(activeJourney.weather)}</div>
+          <div>🧭 <b>مختصات:</b> <span style="direction:ltr;display:inline-block">${escapeHtml(activeJourney.coords)}</span></div>
+        `;
+      }
+
+      const logs = activeJourney.logs || [];
+      const photoCount = activeMediaMap.size;
+      const unsyncedCount = logs.filter(l => !l.synced).length;
+      const statsEl = document.getElementById("vaultStatsBox");
+      if (statsEl) {
+        statsEl.innerHTML = `
+          • تعداد کل ثبت‌های این سفر: <b>${logs.length}</b> مورد<br/>
+          • تعداد عکس‌های ذخیره‌شده (آفلاین): <b>${photoCount}</b> تصویر<br/>
+          • مواردِ در انتظار انتقال به گوگل درایو: <b style="color:#fde68a">${unsyncedCount}</b> مورد
+        `;
+      }
+    }
+
+    async function finishKomaxJourney() {
+      if (!activeJourney) return;
+      if (!confirm(`آیا سفر ${activeJourney.code} به پایان رسیده است؟ کل یادداشت‌ها و عکس‌ها در آرشیو حفظ می‌شوند.`)) return;
+
+      const now = new Date();
+      activeJourney.status = "archived";
+      activeJourney.endedAt = now.getTime();
+      activeJourney.endDateFa = now.toLocaleDateString("fa-IR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      activeJourney.endTimeFa = now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+      await window.KomaxDB.saveJourney(activeJourney);
 
       nextKomaxNum = (activeJourney.number || nextKomaxNum) + 1;
       localStorage.setItem(KOMAX_NEXT_NUM_KEY, String(nextKomaxNum));
+
       activeJourney = null;
-
-      renderUIState();
-      syncArchiveToDrive(false);
+      activeMediaMap.clear();
+      archiveList = await window.KomaxDB.getArchivedJourneys();
+      renderMainView();
+      showToast("🏁 سفر با موفقیت در آرشیو ثبت شد");
     }
 
-    function renderUIState() {
-      const pre = document.getElementById("preStartView");
-      const act = document.getElementById("activeJourneyView");
-      document.getElementById("archiveCountBadge").textContent = archiveList.length;
+    async function exportCurrentKomaxBackup() {
+      if (!activeJourney) return;
+      const mediaList = await window.KomaxDB.getMediaByJourney(activeJourney.id);
+      const payload = { journey: activeJourney, media: mediaList, exportedAt: new Date().toISOString() };
+      downloadJson(payload, `${activeJourney.folderName || "Komax"}-backup.json`);
+      showToast("⬇️ فایل پشتیبان دانلود شد");
+    }
 
-      if (activeJourney) {
-        pre.classList.add("hidden");
-        act.classList.remove("hidden");
-        document.getElementById("activeKomaxTitle").textContent = `${activeJourney.code} در جریان است`;
-        document.getElementById("startSnapshotCard").innerHTML = `
-          <div style="font-weight:800;color:#fde68a;margin-bottom:6px">📍 شناسنامه لحظه‌ی آغاز ${activeJourney.code}</div>
-          <div>📅 <b>تاریخ و ساعت:</b> ${activeJourney.startDateFa} — ساعت ${activeJourney.startTimeFa}</div>
-          <div>🌙 <b>فاز ماه:</b> ${activeJourney.moonPhase}</div>
-          <div>🚪 <b>دروازه ماه:</b> ${activeJourney.moonGate}</div>
-          <div>🌤️ <b>آب‌وهوا:</b> ${activeJourney.weather}</div>
-          <div>🧭 <b>مختصات:</b> <span style="direction:ltr;display:inline-block">${activeJourney.coords}</span></div>
-        `;
+    async function exportAllArchiveBackup() {
+      const all = await window.KomaxDB.getAllJourneys();
+      downloadJson({ journeys: all, exportedAt: new Date().toISOString() }, `komax-full-archive-${new Date().toISOString().slice(0, 10)}.json`);
+    }
+
+    function downloadJson(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function openArchiveModal() {
+      archiveList = await window.KomaxDB.getArchivedJourneys();
+      const box = document.getElementById("archiveListContainer");
+      if (archiveList.length === 0) {
+        box.innerHTML = `<div style="text-align:center;color:#94a3b8;font-size:0.78rem;padding:18px 6px">هنوز سفر پایان‌یافته‌ای در آرشیو نیست.</div>`;
       } else {
-        pre.classList.remove("hidden");
-        act.classList.add("hidden");
+        box.innerHTML = archiveList.map(j => `
+          <div class="archive-item">
+            <div style="font-weight:900;color:#fde68a;font-size:0.84rem">✦ ${escapeHtml(j.code)}</div>
+            <div>📅 آغاز: ${escapeHtml(j.startDateFa)} (${escapeHtml(j.startTimeFa)})</div>
+            ${j.endDateFa ? `<div>🏁 پایان: ${escapeHtml(j.endDateFa)} (${escapeHtml(j.endTimeFa)})</div>` : ""}
+            <div>📝 ثبت‌ها: ${(j.logs || []).length} مورد • 🌙 ${escapeHtml(j.moonPhase || "")}</div>
+          </div>
+        `).join("");
       }
-      updateEditionLabels();
-      updateDrivePill();
+      openKomaxModal("archiveModal");
     }
 
-    function getDriveUrl() {
-      return (localStorage.getItem(KOMAX_DRIVE_URL_KEY) || "").trim();
-    }
+    function getDriveUrl() { return (localStorage.getItem(KOMAX_DRIVE_URL_KEY) || "").trim(); }
 
     function updateDrivePill() {
       const pill = document.getElementById("driveStatusBtn");
-      const url = getDriveUrl();
-      if (url) {
+      if (getDriveUrl()) {
         pill.classList.add("connected");
         pill.textContent = "☁️ گوگل درایو متصل";
       } else {
         pill.classList.remove("connected");
-        pill.textContent = "☁️ اتصال گوگل درایو";
-      }
-    }
-
-    async function syncArchiveToDrive(showFeedback) {
-      const url = getDriveUrl();
-      if (!url) {
-        if (showFeedback) openKomaxModal("driveModal");
-        return;
-      }
-      try {
-        const payload = {
-          type: "komax_sync",
-          updatedAt: new Date().toISOString(),
-          activeJourney,
-          archive: archiveList
-        };
-        await fetch(url, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (showFeedback) alert("☁️ اطلاعات Komax با موفقیت به گوگل درایو ارسال شد.");
-      } catch (e) {
-        if (showFeedback) alert("خطا در همگام‌سازی؛ اطلاعات به‌صورت امن در حافظه گوشی ذخیره است.");
+        pill.textContent = "💾 آفلاین (اتصال درایو)";
       }
     }
 
@@ -967,37 +2039,7 @@
       const val = (document.getElementById("driveUrlInput").value || "").trim();
       localStorage.setItem(KOMAX_DRIVE_URL_KEY, val);
       updateDrivePill();
-      document.getElementById("driveSyncMsg").textContent = val ? "ذخیره شد ✓ همگام‌سازی فعال است." : "آدرس پاک شد.";
-      if (val) syncArchiveToDrive(false);
-    }
-
-    function openArchiveModal() {
-      const box = document.getElementById("archiveListContainer");
-      if (archiveList.length === 0) {
-        box.innerHTML = `<div style="text-align:center;color:#94a3b8;font-size:0.78rem;padding:18px 6px">هنوز سفر پایان‌یافته‌ای ثبت نشده است. با آغاز <b>Komax${nextKomaxNum}</b> اولین برگ آرشیو دیجیتال تو شکل می‌گیرد.</div>`;
-      } else {
-        box.innerHTML = archiveList.map(j => `
-          <div class="archive-item">
-            <div style="font-weight:900;color:#fde68a;font-size:0.84rem">✦ ${j.code}</div>
-            <div>📅 آغاز: ${j.startDateFa} (${j.startTimeFa})</div>
-            ${j.endDateFa ? `<div>🏁 پایان: ${j.endDateFa} (${j.endTimeFa})</div>` : ""}
-            <div>🌙 ماه: ${j.moonPhase} • ${j.moonGate}</div>
-            <div>🌤️ هوا: ${j.weather}</div>
-          </div>
-        `).join("");
-      }
-      openKomaxModal("archiveModal");
-    }
-
-    function exportArchiveJson() {
-      const dataStr = JSON.stringify({ activeJourney, archive: archiveList }, null, 2);
-      const blob = new Blob([dataStr], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `komax-archive-${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      document.getElementById("driveSyncMsg").textContent = val ? "ذخیره شد ✓" : "آدرس پاک شد.";
     }
 
     function openKomaxModal(id) {
@@ -1012,7 +2054,30 @@
       document.getElementById(id)?.classList.remove("open");
     }
 
-    // پس‌زمینه کهکشانی ستاره‌باران سبک
+    function renderMainView() {
+      const pre = document.getElementById("preStartView");
+      const act = document.getElementById("activeJourneyView");
+      document.getElementById("archiveCountBadge").textContent = archiveList.length;
+
+      if (activeJourney) {
+        pre.classList.add("hidden");
+        act.classList.remove("hidden");
+        document.getElementById("activeBannerTitle").textContent = `✦ ${activeJourney.code} ✦`;
+        renderMoodSelectors();
+        updateActiveBannerChips();
+        renderTimelineAndPulse();
+        renderAiGuideThread();
+        renderVaultStats();
+        updateClocks();
+      } else {
+        pre.classList.remove("hidden");
+        act.classList.add("hidden");
+        updateEditionLabels();
+      }
+      updateDrivePill();
+    }
+
+    // پس‌زمینه ستاره‌باران سبک
     (function initStarfield() {
       const c = document.getElementById("starfieldCanvas");
       const ctx = c.getContext("2d");
@@ -1045,16 +2110,19 @@
       requestAnimationFrame(loop);
     })();
 
-    // بارگذاری اولیه
-    (function initKomax() {
-      try {
-        const rawAct = localStorage.getItem(KOMAX_ACTIVE_KEY);
-        if (rawAct) activeJourney = JSON.parse(rawAct);
-        const rawArc = localStorage.getItem(KOMAX_ARCHIVE_KEY);
-        if (rawArc) archiveList = JSON.parse(rawArc);
-      } catch (e) {}
+    // بارگذاری اولیه از گاوصندوق IndexedDB
+    (async function initKomax() {
+      await window.KomaxDB.migrateLegacyIfNeeded();
+      activeJourney = await window.KomaxDB.getActiveJourney();
+      archiveList = await window.KomaxDB.getArchivedJourneys();
 
-      renderUIState();
+      if (activeJourney) {
+        const mediaList = await window.KomaxDB.getMediaByJourney(activeJourney.id);
+        activeMediaMap.clear();
+        mediaList.forEach(m => activeMediaMap.set(m.id, m.dataUrl));
+      }
+
+      renderMainView();
       updateClocks();
       refreshEnvironment(true);
       setInterval(updateClocks, 1000);
