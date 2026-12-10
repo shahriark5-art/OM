@@ -1,16 +1,44 @@
 // =========================================================================
-// MODULE 5: SHAHRIAR'S 14 SILVER RINGS & TALISMAN AI ORACLE (gems.js)
+// MODULE 5: SHAHRIAR'S 14 SILVER RINGS & TALISMAN AI ORACLE (gems.js v2.0)
 // =========================================================================
-window.GemTalismanModule = (function() {
+window.GemTalismanModule = (function () {
   let currentIntent = "auto";
   let isBusy = false;
-  let cachedGemModel = "";
 
-  // کلکسیون ۱۴ انگشتر نقره شهریار به همراه متادیتای نجومی و مراکز انرژی هیومن دیزاین
+  const HISTORY_KEY = "oldman_gem_daily_history_v2";
+
+  // حاکم سنتی روزهای هفته (۰ = یکشنبه ... ۶ = شنبه)
+  const DAY_RULERS = [
+    { planet: "خورشید", name: "یکشنبه" },
+    { planet: "ماه", name: "دوشنبه" },
+    { planet: "مریخ", name: "سه‌شنبه" },
+    { planet: "عطارد", name: "چهارشنبه" },
+    { planet: "مشتری", name: "پنج‌شنبه" },
+    { planet: "زهره", name: "جمعه" },
+    { planet: "زحل", name: "شنبه" }
+  ];
+
+  const ZODIAC_ELEMENTS = [
+    { sign: "حمل", el: "fire", fa: "آتش" },
+    { sign: "ثور", el: "earth", fa: "خاک" },
+    { sign: "جوزا", el: "air", fa: "هوا" },
+    { sign: "سرطان", el: "water", fa: "آب" },
+    { sign: "اسد", el: "fire", fa: "آتش" },
+    { sign: "سنبله", el: "earth", fa: "خاک" },
+    { sign: "میزان", el: "air", fa: "هوا" },
+    { sign: "عقرب", el: "water", fa: "آب" },
+    { sign: "قوس", el: "fire", fa: "آتش" },
+    { sign: "جدی", el: "earth", fa: "خاک" },
+    { sign: "دلو", el: "air", fa: "هوا" },
+    { sign: "حوت", el: "water", fa: "آب" }
+  ];
+
+  // کلکسیون ۱۴ انگشتر نقره شهریار با توازن عنصری، سیاره‌ای و کاربردی
   const GEMS = [
     {
       id: 1, name: "عقیق سرخ (در رکاب نقره)", short: "عقیق سرخ",
       color: "#ef4444", glow: "rgba(239, 68, 68, 0.28)", icon: "🔴",
+      element: "fire",
       planets: ["مریخ", "خورشید", "زمین"],
       centers: ["sacral", "root", "heart"],
       roles: ["wealth", "action"], fiery: true,
@@ -20,6 +48,7 @@ window.GemTalismanModule = (function() {
     {
       id: 2, name: "گارنت / لعل آتشین (در رکاب نقره)", short: "گارنت",
       color: "#be123c", glow: "rgba(190, 18, 60, 0.3)", icon: "🍷",
+      element: "fire",
       planets: ["مریخ", "پلوتو"],
       centers: ["root", "sacral", "heart"],
       roles: ["action", "charisma"], fiery: true,
@@ -29,6 +58,7 @@ window.GemTalismanModule = (function() {
     {
       id: 3, name: "مالاکیت / مرمر سبز (در رکاب نقره)", short: "مالاکیت",
       color: "#10b981", glow: "rgba(16, 185, 129, 0.28)", icon: "🟢",
+      element: "water",
       planets: ["زهره", "مشتری"],
       centers: ["heart", "g", "solar"],
       roles: ["wealth", "shield"], fiery: false,
@@ -38,34 +68,38 @@ window.GemTalismanModule = (function() {
     {
       id: 4, name: "ابسیدین / شیشه آتشفشانی (در رکاب نقره)", short: "ابسیدین",
       color: "#64748b", glow: "rgba(100, 116, 139, 0.32)", icon: "🖤",
+      element: "earth",
       planets: ["زحل", "پلوتو", "گره جنوبی"],
       centers: ["root", "spleen"],
-      roles: ["shield"], fiery: false,
+      roles: ["shield", "intuition"], fiery: false,
       finger: "انگشت میانی دست چپ یا راست",
       vibe: "آینه سیاه حقیقت؛ برش‌دهنده فوری انرژی‌های منفی، تخلیه تنش و لنگر انداختن عمیق در زمین"
     },
     {
       id: 5, name: "دُرّ نجف / کوارتز زلال (در رکاب نقره)", short: "دُرّ خالص",
       color: "#e2e8f0", glow: "rgba(226, 232, 240, 0.3)", icon: "💎",
+      element: "water",
       planets: ["ماه", "نپتون", "اورانوس"],
       centers: ["head", "ajna", "g"],
-      roles: ["shield", "charisma"], fiery: false,
+      roles: ["shield", "intuition", "charisma"], fiery: false,
       finger: "انگشت چهارم دست راست",
       vibe: "هم‌ذات‌ترین نگین با هاله آینه‌ای رفلکتور؛ شفافیت محض ذهن، تقویت شهود و پاک‌سازی هاله از شرطی‌شدگی"
     },
     {
       id: 6, name: "آمیتیست / یاقوت ارغوانی (در رکاب نقره)", short: "آمیتیست",
       color: "#a855f7", glow: "rgba(168, 85, 247, 0.28)", icon: "🟣",
-      planets: ["مشتری", "نپتون", "زحل"],
+      element: "water",
+      planets: ["نپتون", "مشتری", "ماه"],
       centers: ["head", "ajna"],
-      roles: ["shield", "charisma"], fiery: false,
+      roles: ["shield", "intuition"], fiery: false,
       finger: "انگشت میانی یا چهارم دست چپ",
       vibe: "کیمیای آرامش ذهن؛ تبدیل نشخوار فکری به شهود خالص، ارتقای کیفیت خواب و دیدِ کل‌نگر"
     },
     {
       id: 7, name: "عقیق سوسنی (در رکاب نقره)", short: "عقیق سوسنی",
       color: "#ec4899", glow: "rgba(236, 72, 153, 0.26)", icon: "🌸",
-      planets: ["زهره", "عطارد"],
+      element: "air",
+      planets: ["زهره", "عطارد", "ماه"],
       centers: ["solar", "throat", "g"],
       roles: ["charisma", "wealth"], fiery: false,
       finger: "انگشت چهارم دست راست یا چپ",
@@ -74,7 +108,8 @@ window.GemTalismanModule = (function() {
     {
       id: 8, name: "شفت‌العبد (در رکاب نقره)", short: "شفت‌العبد",
       color: "#991b1b", glow: "rgba(153, 27, 27, 0.32)", icon: "🛡️",
-      planets: ["زحل", "مریخ", "پلوتو"],
+      element: "earth",
+      planets: ["مریخ", "زحل", "پلوتو"],
       centers: ["spleen", "root", "heart"],
       roles: ["shield", "action"], fiery: false,
       finger: "انگشت کوچک یا چهارم دست راست",
@@ -83,7 +118,8 @@ window.GemTalismanModule = (function() {
     {
       id: 9, name: "زبرجد / پریدوت (در رکاب نقره)", short: "زبرجد",
       color: "#84cc16", glow: "rgba(132, 204, 22, 0.3)", icon: "💚",
-      planets: ["خورشید", "عطارد", "مشتری"],
+      element: "fire",
+      planets: ["خورشید", "عطارد", "زهره"],
       centers: ["heart", "solar", "g"],
       roles: ["wealth", "charisma"], fiery: false,
       finger: "انگشت چهارم یا کوچک دست راست",
@@ -92,6 +128,7 @@ window.GemTalismanModule = (function() {
     {
       id: 10, name: "فیروزه اصیل (در رکاب نقره)", short: "فیروزه",
       color: "#06b6d4", glow: "rgba(6, 182, 212, 0.3)", icon: "🩵",
+      element: "air",
       planets: ["مشتری", "زهره", "گره شمالی"],
       centers: ["throat", "g", "ajna"],
       roles: ["wealth", "charisma", "shield"], fiery: false,
@@ -101,15 +138,17 @@ window.GemTalismanModule = (function() {
     {
       id: 11, name: "عقیق شجر (در رکاب نقره)", short: "عقیق شجر",
       color: "#d97706", glow: "rgba(217, 119, 6, 0.28)", icon: "🌿",
-      planets: ["زمین", "عطارد", "زحل"],
+      element: "earth",
+      planets: ["عطارد", "زمین", "زحل"],
       centers: ["g", "spleen", "root"],
-      roles: ["wealth", "action"], fiery: false,
+      roles: ["wealth", "action", "intuition"], fiery: false,
       finger: "انگشت چهارم دست راست",
       vibe: "ریشه در زمین و شاخه در افلاک؛ ثبات قدم در پروژه‌های بلندمدت، هم‌نوایی با ریتم طبیعت و آرامش عمیق"
     },
     {
       id: 12, name: "توپاز درخشان (در رکاب نقره)", short: "توپاز",
       color: "#38bdf8", glow: "rgba(56, 189, 248, 0.3)", icon: "💠",
+      element: "fire",
       planets: ["مشتری", "خورشید", "عطارد"],
       centers: ["throat", "ajna", "solar"],
       roles: ["charisma", "wealth", "action"], fiery: false,
@@ -119,15 +158,17 @@ window.GemTalismanModule = (function() {
     {
       id: 13, name: "لاجورد کهکشانی (در رکاب نقره)", short: "لاجورد",
       color: "#3b82f6", glow: "rgba(59, 130, 246, 0.32)", icon: "🌌",
-      planets: ["زحل", "مشتری", "اورانوس"],
+      element: "air",
+      planets: ["زحل", "اورانوس", "عطارد"],
       centers: ["ajna", "throat", "head"],
-      roles: ["charisma", "shield"], fiery: false,
+      roles: ["charisma", "intuition", "shield"], fiery: false,
       finger: "انگشت اشاره یا میانی دست راست",
       vibe: "سنگ حکیمان و رصدگران آسمان؛ بیداری چشم سوم (آجنا)، اقتدار کلامی و دریافت حقیقت بدون پرده"
     },
     {
       id: 14, name: "عقیق مشکی / اونیکس (در رکاب نقره)", short: "عقیق مشکی",
       color: "#94a3b8", glow: "rgba(148, 163, 184, 0.28)", icon: "⚫",
+      element: "earth",
       planets: ["زحل", "مریخ"],
       centers: ["root", "sacral", "spleen"],
       roles: ["shield", "action"], fiery: false,
@@ -161,7 +202,7 @@ window.GemTalismanModule = (function() {
         box-shadow: 0 0 16px rgba(245,197,107,0.4);
       }
       .gem-main-info { flex: 1; min-width: 0; }
-      .gem-top-label { font-size: 0.67rem; color: #94a3b8; display: flex; align-items: center; gap: 5px; }
+      .gem-top-label { font-size: 0.66rem; color: #94a3b8; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
       .gem-selected-title { font-size: 0.85rem; font-weight: 900; color: #fef08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .gem-expand-pill {
         font-size: 0.68rem; padding: 4px 9px; border-radius: 99px;
@@ -174,14 +215,23 @@ window.GemTalismanModule = (function() {
         font-size: 0.78rem; line-height: 1.8; color: #e2e8f0;
       }
       .gem-drawer.open { display: block; }
-      .gem-intent-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 9px; }
+      .gem-intent-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
       .gem-intent-btn {
+        flex: 1 1 28%;
         background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
-        color: #94a3b8; font-size: 0.66rem; padding: 5px 3px; border-radius: 9px;
+        color: #94a3b8; font-family: inherit; font-size: 0.66rem; padding: 6px 4px; border-radius: 9px;
         cursor: pointer; text-align: center; transition: 0.2s;
       }
       .gem-intent-btn.active {
         background: rgba(245, 197, 107, 0.22); border-color: #f5c56b; color: #fff; font-weight: 800;
+      }
+      .gem-meta-badges {
+        display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px;
+      }
+      .gem-meta-chip {
+        font-size: 0.65rem; padding: 2px 8px; border-radius: 99px;
+        background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.28);
+        color: #bae6fd;
       }
       .gem-reason-box {
         background: rgba(255,255,255,0.03); border-right: 3px solid #f5c56b;
@@ -190,13 +240,13 @@ window.GemTalismanModule = (function() {
       .gem-duo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
       .gem-mini-card {
         background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
-        border-radius: 9px; padding: 6px 8px; font-size: 0.71rem;
+        border-radius: 9px; padding: 7px 8px; font-size: 0.71rem;
       }
       .gem-ai-btn {
         width: 100%; padding: 9px 12px; border-radius: 10px;
         border: 1px solid rgba(245, 197, 107, 0.65);
         background: linear-gradient(135deg, rgba(245,197,107,0.25), rgba(217,119,6,0.35));
-        color: #fef08a; font-size: 0.77rem; font-weight: 900; cursor: pointer;
+        color: #fef08a; font-family: inherit; font-size: 0.77rem; font-weight: 900; cursor: pointer;
       }
       .gem-ai-output {
         display: none; margin-top: 9px; padding: 10px 11px; border-radius: 10px;
@@ -207,99 +257,209 @@ window.GemTalismanModule = (function() {
     document.head.appendChild(st);
   })();
 
-  async function fetchWithTimeout(url, options, timeoutMs) {
-    const controller = new AbortController();
-    const tId = setTimeout(() => controller.abort(), timeoutMs);
+  function getDateKey(dt) {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function loadHistory() {
     try {
-      const res = await fetch(url, { ...options, signal: controller.signal });
-      clearTimeout(tId);
-      return res;
-    } catch (err) {
-      clearTimeout(tId);
-      throw err;
+      const raw = localStorage.getItem(HISTORY_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
     }
   }
 
-  // الگوریتم امتیازدهی نجومی به هر ۱۴ انگشتر بر اساس چارت لحظه
-  function rankGemsForMoment(pls, act, lk, intent) {
-    const moon = pls && pls[2] ? pls[2] : { gate: 1, line: 1 };
+  function saveTodaySelection(todayKey, gemId) {
+    try {
+      const hist = loadHistory();
+      if (hist[todayKey] === gemId) return;
+      hist[todayKey] = gemId;
+      // فقط ۷ روز اخیر نگه داشته شود
+      const keys = Object.keys(hist).sort().slice(-7);
+      const trimmed = {};
+      keys.forEach((k) => { trimmed[k] = hist[k]; });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+    } catch (e) {}
+  }
+
+  function getRecentCooldownPenalty(gemId, now) {
+    const hist = loadHistory();
+    const penalties = [18, 10, 5]; // دیروز: ۱۸- | پریروز: ۱۰- | ۳ روز پیش: ۵-
+    for (let i = 1; i <= 3; i++) {
+      const prev = new Date(now.getTime() - i * 86400000);
+      const key = getDateKey(prev);
+      if (hist[key] === gemId) {
+        return penalties[i - 1];
+      }
+    }
+    return 0;
+  }
+
+  // موتور امتیازدهی متوازن، نجومی و ضدِ تکرار برای هر ۱۴ انگشتر
+  function rankGemsForMoment(now, pls, act, lk, intent) {
+    const dt = now instanceof Date ? now : new Date();
+    const moon = pls && pls[2] ? pls[2] : { gate: 1, line: 1, lon: 0 };
+    const moonLon = typeof moon.lon === "number" ? ((moon.lon % 360) + 360) % 360 : 0;
+    const moonZodiac = ZODIAC_ELEMENTS[Math.floor(moonLon / 30) % 12];
+    const dayInfo = DAY_RULERS[dt.getDay()];
+
     const isDetriment = window.DETRIMENT_GATES && window.DETRIMENT_GATES.has(moon.gate);
     const isExalted = window.EXALTED_GATES && window.EXALTED_GATES.has(moon.gate);
-    const totalLuck = lk ? lk.total : 55;
+    const luck = lk || { total: 55, wealth: 55, love: 55, action: 55 };
 
-    const activePlanets = new Set(act ? act.map(x => x.p.n) : []);
+    // تفکیک سیارات سریع (ماه، خورشید، زمین، عطارد، زهره، مریخ) از سیارات کند
+    const fastActivePlanets = new Set();
+    const slowActivePlanets = new Set();
     const activeCenters = new Set();
-    if (act) act.forEach(x => x.ch.c.forEach(c => activeCenters.add(c)));
 
-    const scored = GEMS.map(g => {
-      let score = 20;
-      const reasons = [];
-
-      // ۱. تطبیق با نیت انتخابی کاربر
-      if (intent !== "auto" && g.roles.includes(intent)) {
-        score += 32;
-        const intentLbl = intent === "wealth" ? "جذب رزق و مذاکره" : (intent === "shield" ? "سپر حفاظتی و آرامش" : "کاریزما و نفوذ کلام");
-        reasons.push("هماهنگ با نیت «" + intentLbl + "»");
-      }
-
-      // ۲. تطبیق با سیاراتی که الان کانال قفل کرده‌اند
-      g.planets.forEach(plName => {
-        if (activePlanets.has(plName)) {
-          score += 22;
-          reasons.push("هم‌فرکانس با ترانزیت فعال «" + plName + "»");
+    if (Array.isArray(act)) {
+      act.forEach((x) => {
+        if (x.ch && Array.isArray(x.ch.c)) {
+          x.ch.c.forEach((c) => activeCenters.add(c));
+        }
+        if (x.p && x.p.n) {
+          if (x.isMoonLock || x.p.fast) fastActivePlanets.add(x.p.n);
+          else slowActivePlanets.add(x.p.n);
         }
       });
+    }
 
-      // ۳. تطبیق با مراکز فعال یا باز
-      let centerHits = 0;
-      g.centers.forEach(c => {
-        if (activeCenters.has(c)) centerHits++;
-      });
-      if (centerHits > 0) {
-        score += centerHits * 11;
-        reasons.push("تقویت‌کننده مراکز روشن‌شده در بادی‌گراف امروز");
+    // تشخیص ضعیف‌ترین بُعدِ آمپر شانس برای تقویت جبرانی
+    const subScores = [
+      { key: "wealth", val: luck.wealth, lbl: "تقویت بخش مالی" },
+      { key: "charisma", val: luck.love, lbl: "تقویت هماهنگی و روابط" },
+      { key: "action", val: luck.action, lbl: "شارژ انرژی اقدام" }
+    ].sort((a, b) => a.val - b.val);
+    const weakestNeed = subScores[0].val < 54 ? subScores[0] : null;
+
+    // عدد روز سال برای شکستن تساویِ طبیعی بین سنگ‌های هم‌خانواده
+    const startOfYear = new Date(dt.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((dt - startOfYear) / 86400000);
+
+    const scored = GEMS.map((g) => {
+      let score = 30;
+      const reasons = [];
+
+      // ۱. تطبیق با نیت انتخابی کاربر (در صورت خروج از حالت خودکار)
+      if (intent !== "auto") {
+        if (g.roles.includes(intent)) {
+          score += 36;
+          const intentNames = {
+            wealth: "برکت و کار",
+            shield: "آرامش و حفاظت",
+            intuition: "شهود و خلوت",
+            charisma: "کاریزما و بیان"
+          };
+          reasons.push("هماهنگ با نیت «" + (intentNames[intent] || intent) + "»");
+        } else {
+          score -= 10;
+        }
       }
 
-      // ۴. شرایط خاص ماه (شرف، هبوط یا میدان باز رفلکتور)
-      if ((!act || act.length === 0) && (g.id === 5 || g.id === 6 || g.id === 11)) {
-        score += 26;
-        reasons.push("حفظ شفافیت آینه‌ای در زمان باز بودن کامل مراکز");
+      // ۲. حاکمیت سیاره‌ای روز هفته (موتور چرخش طبیعی هفتگی)
+      if (g.planets[0] === dayInfo.planet) {
+        score += 20;
+        reasons.push("هم‌فرکانس با حاکم " + dayInfo.name + " (" + dayInfo.planet + ")");
+      } else if (g.planets.includes(dayInfo.planet)) {
+        score += 13;
+        reasons.push("همراهی با سیاره‌ی " + dayInfo.name + " (" + dayInfo.planet + ")");
       }
-      if ((isDetriment || totalLuck < 40) && g.roles.includes("shield")) {
-        score += 25;
-        reasons.push("سپر محافظ در برابر زاویه اصطکاکی فعلی آسمان");
-      }
-      if ((isDetriment || totalLuck < 38) && g.fiery) {
-        score -= 22; // کاهش امتیاز سنگ‌های تند و آتشین در ساعات پرتنش
-      }
-      if ((isExalted || totalLuck >= 70) && (g.id === 9 || g.id === 10 || g.id === 12 || g.id === 1)) {
+
+      // ۳. هم‌عنصری با برجِ فعلی ماه (چرخش هر ۲.۳ روز بین آتش، خاک، هوا و آب)
+      if (g.element === moonZodiac.el) {
         score += 18;
-        reasons.push("تثبیت و جذب حداکثری موج خوش‌شانسی امروز");
+        reasons.push("هم‌عنصر با ماه در برج " + moonZodiac.sign + " (عنصر " + moonZodiac.fa + ")");
       }
 
-      // ۵. چرخش ظریف بر اساس دروازه ماه برای تنوع هوشمند روزانه
-      score += ((moon.gate * g.id + moon.line) % 9);
+      // ۴. ترانزیت سیارات سریع (با سقف مشخص تا سنگ‌های ۳سیاره انحصار نگیرند)
+      const matchedFast = g.planets.find((p) => fastActivePlanets.has(p));
+      const matchedSlow = g.planets.find((p) => slowActivePlanets.has(p));
+      if (matchedFast) {
+        score += 16;
+        reasons.push("قفل مستقیم با موج زنده «" + matchedFast + "»");
+      } else if (matchedSlow) {
+        score += 6;
+      }
+
+      // ۵. تطبیق با مراکز فعال (با سقف عادلانه ۱۰ امتیاز برای همه سنگ‌ها)
+      const hasCenterMatch = g.centers.some((c) => activeCenters.has(c));
+      if (hasCenterMatch) {
+        score += 10;
+      }
+
+      // ۶. وضعیت خاص رفلکتور و نقش جبرانی آمپر شانس
+      if ((!act || act.length === 0) && g.roles.includes("intuition")) {
+        score += 16;
+        reasons.push("حفظ شفافیت آینه‌ای در میدان باز رفلکتور");
+      }
+      if ((isDetriment || luck.total < 42) && g.roles.includes("shield")) {
+        score += 17;
+        reasons.push("سپر آرامش در فاز احتیاط آسمان");
+      }
+      if ((isDetriment || luck.total < 40) && g.fiery) {
+        score -= 16;
+      }
+      if ((isExalted || luck.total >= 72) && (g.roles.includes("wealth") || g.roles.includes("charisma"))) {
+        score += 10;
+        reasons.push("تثبیت موج صعودی و اقبال امروز");
+      }
+      if (weakestNeed && g.roles.includes(weakestNeed.key)) {
+        score += 12;
+        reasons.push("جبران و " + weakestNeed.lbl);
+      }
+
+      // ۷. هارمونیِ ظریفِ دروازه و خط ماه + روز سال (تنوع دقیق بین سنگ‌های هم‌خانواده)
+      const harmonicWave = ((moon.gate * 7 + dayOfYear * 5 + g.id * 11) % 15);
+      score += harmonicWave;
+
+      // ۸. ضریب ضدِ تکرار در حالت خودکار (جلوگیری از قفل شدن روی ۲–۳ سنگ)
+      if (intent === "auto") {
+        const penalty = getRecentCooldownPenalty(g.id, dt);
+        score -= penalty;
+      }
 
       return { gem: g, score, reasons };
     });
 
     scored.sort((a, b) => b.score - a.score);
 
-    // پیدا کردن نگینی که امروز بهتر است استفاده نشود (کنتراست انرژی)
-    let avoidGem = scored[scored.length - 1].gem;
-    if (isDetriment || totalLuck < 42) {
-      const fieryOne = GEMS.find(x => x.id === 2 || x.id === 1);
-      if (fieryOne && fieryOne.id !== scored[0].gem.id) avoidGem = fieryOne;
+    // ثبت انتخاب امروز برای جلوگیری از تکرار فردا (فقط در حالت خودکار)
+    if (intent === "auto" && scored[0]) {
+      saveTodaySelection(getDateKey(dt), scored[0].gem.id);
     }
 
+    // انتخاب نگین مکمل (ترجیحاً از عنصر یا نقش متفاوت برای پوشش کامل روز)
+    const primary = scored[0];
+    const secondary =
+      scored.slice(1, 6).find((x) => x.gem.element !== primary.gem.element) ||
+      scored[1];
+
+    // انتخاب نگینی که امروز بهتر است استراحت کند
+    let avoidGem = scored[scored.length - 1].gem;
+    if (isDetriment || luck.total < 42) {
+      const fieryOne = GEMS.find((x) => x.fiery && x.id !== primary.gem.id && x.id !== secondary.gem.id);
+      if (fieryOne) avoidGem = fieryOne;
+    }
+
+    // تبدیل امتیاز به درصد خوانا
+    const matchPct = Math.max(68, Math.min(99, Math.round(62 + (primary.score / 115) * 37)));
+
     return {
-      primary: scored[0],
-      secondary: scored[1],
-      avoid: avoidGem
+      primary,
+      secondary,
+      avoid: avoidGem,
+      dayInfo,
+      moonZodiac,
+      matchPct
     };
   }
 
-  window.toggleGemDrawer = function() {
+  window.toggleGemDrawer = function () {
     const dr = document.getElementById("gemDrawerBox");
     const pill = document.getElementById("gemExpandPill");
     if (!dr) return;
@@ -307,7 +467,7 @@ window.GemTalismanModule = (function() {
     if (pill) pill.textContent = isOpen ? "بستن ▴" : "کالبدشکافی ▾";
   };
 
-  window.setGemIntent = function(ev, intentMode) {
+  window.setGemIntent = function (ev, intentMode) {
     if (ev) ev.stopPropagation();
     currentIntent = intentMode;
     if (window.OLDMAN_STATE) {
@@ -319,63 +479,99 @@ window.GemTalismanModule = (function() {
     }
   };
 
-  async function callGemAI(apiKey, promptText) {
-    if (apiKey && apiKey.trim().length > 10) {
-      const cleanKey = apiKey.trim();
-      const models = [];
-      if (cachedGemModel) models.push(cachedGemModel);
-      ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-001", "gemini-flash-latest"].forEach(m => {
-        if (!models.includes(m)) models.push(m);
-      });
+  function cleanPersian(rawText) {
+    const txt = String(rawText || "").trim();
+    if (!txt) return "";
+    const lines = txt.split(/\r?\n/);
+    const persianRegex = /[\u0600-\u06FF]/;
+    const firstIdx = lines.findIndex((l) => persianRegex.test(l));
+    if (firstIdx > 0 && !persianRegex.test(lines.slice(0, firstIdx).join("\n"))) {
+      return lines.slice(firstIdx).join("\n").trim();
+    }
+    return txt;
+  }
 
-      for (let i = 0; i < models.length; i++) {
-        const modelName = models[i];
-        try {
-          const url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + encodeURIComponent(cleanKey);
-          const res = await fetchWithTimeout(url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": cleanKey
-            },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
-              generationConfig: { temperature: 0.82 }
-            })
-          }, 9000);
+  // اتصال یکپارچه به همان کلید و مدل فعال صفحه‌ی «پیرمرد» (Gemini 3.6 Flash / OpenRouter)
+  async function callGemAI(systemPrompt, userPrompt) {
+    const savedProv = localStorage.getItem("oldman_sage_provider_v1") || (window.getStore ? window.getStore("prov", "gemini") : "gemini");
+    const activeProv = savedProv === "openrouter" ? "openrouter" : "gemini";
 
-          const data = await res.json();
-          if (res.ok && data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0]) {
-            cachedGemModel = modelName;
-            return { ok: true, text: data.candidates[0].content.parts[0].text.trim(), source: "Gemini (" + modelName + ")" };
-          }
-        } catch (err) {
-          break;
-        }
-      }
+    const apiKey = activeProv === "openrouter"
+      ? (localStorage.getItem("oldman_sage_openrouter_key_v1") || "").trim()
+      : (
+          (localStorage.getItem("oldman_sage_gemini_key_v1") || "").trim() ||
+          (localStorage.getItem("oldman_sage_custom_api_key_v1") || "").trim() ||
+          (window.getStore ? window.getStore("key", "") : "").trim()
+        );
+
+    if (!apiKey) {
+      return { ok: false, error: "کلید هوش مصنوعی یافت نشد. لطفاً یک بار در صفحه‌ی «پیرمرد» (تنظیمات) کلید را ذخیره کن." };
     }
 
     try {
-      const res2 = await fetchWithTimeout("https://text.pollinations.ai/openai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "openai",
-          messages: [{ role: "user", content: promptText }],
-          seed: Date.now()
-        })
-      }, 8500);
-      if (res2.ok) {
-        const d2 = await res2.json();
-        const txt2 = d2 && d2.choices && d2.choices[0] && d2.choices[0].message ? d2.choices[0].message.content : "";
-        if (txt2 && txt2.trim().length > 15) return { ok: true, text: txt2.trim(), source: "خرد ابری" };
+      if (activeProv === "openrouter") {
+        const orModel = (localStorage.getItem("oldman_sage_openrouter_model_v1") || "openai/gpt-4o-mini").trim();
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + apiKey,
+            "HTTP-Referer": location.origin || "https://shahriark5-art.github.io",
+            "X-Title": "OLDMAN Gem Oracle"
+          },
+          body: JSON.stringify({
+            model: orModel,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: userPrompt }
+            ],
+            temperature: 0.8,
+            max_tokens: 4096
+          })
+        });
+        if (!res.ok) {
+          const errT = await res.text().catch(() => "");
+          return { ok: false, error: `خطای OpenRouter (${res.status}): ${errT.slice(0, 140)}` };
+        }
+        const data = await res.json();
+        const txt = cleanPersian(data?.choices?.[0]?.message?.content || "");
+        if (!txt) return { ok: false, error: "پاسخ خالی از OpenRouter دریافت شد." };
+        return { ok: true, text: txt, source: "OpenRouter • " + orModel };
+      } else {
+        const gemModel = (localStorage.getItem("oldman_sage_gemini_model_v3") || "gemini-3.6-flash").trim().replace(/^models\//, "");
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ parts: [{ text: userPrompt }] }],
+            generationConfig: {
+              temperature: 0.8,
+              maxOutputTokens: 8192
+            }
+          })
+        });
+        if (!res.ok) {
+          const errT = await res.text().catch(() => "");
+          return { ok: false, error: `خطای Gemini (${gemModel} - ${res.status}): ${errT.slice(0, 160)}` };
+        }
+        const data = await res.json();
+        const rawOut = data?.candidates?.[0]?.content?.parts
+          ?.filter((p) => !p.thought)
+          ?.map((p) => p.text || "")
+          .join("\n")
+          .trim() || "";
+        const txt = cleanPersian(rawOut);
+        if (!txt) return { ok: false, error: "پاسخ خالی از Gemini دریافت شد." };
+        return { ok: true, text: txt, source: "Gemini • " + gemModel };
       }
-    } catch (e) {}
-
-    return { ok: false };
+    } catch (err) {
+      return { ok: false, error: err.message || "خطا در برقراری ارتباط با سرور هوش مصنوعی." };
+    }
   }
 
-  window.askGemAIOracle = async function(ev) {
+  window.askGemAIOracle = async function (ev) {
     if (ev) ev.stopPropagation();
     if (isBusy) return;
 
@@ -387,52 +583,62 @@ window.GemTalismanModule = (function() {
     btn.disabled = true;
     btn.textContent = "💍 پیرمرد جواهرشناس در حال سنجش ارتعاش سنگ‌ها...";
     outBox.style.display = "block";
-    outBox.innerHTML = "در حال تطبیق ۱۴ نگین نقره شما با مدار ماه و کانال‌های فعال امروز...";
+    outBox.innerHTML = "در حال تطبیق ۱۴ انگشتر نقره با حاکم روز، برج ماه و کانال‌های فعال امروز...";
 
     const state = window.OLDMAN_STATE || {};
-    const pls = state.pls || (window.calcPlanets ? window.calcPlanets(new Date()) : []);
+    const now = state.now || new Date();
+    const pls = state.pls || (window.calcPlanets ? window.calcPlanets(now) : []);
     const act = state.act || [];
     const lk = state.lk || { total: 55, wealth: 50, love: 50, action: 50 };
-    const moon = pls[2] || { gate: 1, line: 1 };
-    const ranked = rankGemsForMoment(pls, act, lk, currentIntent);
+    const moon = pls[2] || { gate: 1, line: 1, lon: 0 };
+    const ranked = rankGemsForMoment(now, pls, act, lk, currentIntent);
 
     const activeChStr = act.length > 0
-      ? act.map(x => x.ch.name + " (توسط " + x.p.n + ")").join("، ")
+      ? act.map((x) => x.ch.name + " (توسط " + x.p.n + ")").join("، ")
       : "هیچ کانالی قفل نیست (میدان کاملاً باز و آینه‌ای رفلکتور)";
     const moonTheme = (window.GATE_THEMES && window.GATE_THEMES[moon.gate]) || "حضور و شهود";
 
     const intentMap = {
-      auto: "هماهنگی کلی با آسمان امروز",
-      wealth: "جذب رزق، برکت مالی و موفقیت در معامله",
-      shield: "سپر حفاظتی، دفع انرژی منفی و آرامش روح",
-      charisma: "کاریزما، نفوذ کلام و جذابیت در جمع"
+      auto: "هماهنگی کلی با موج آسمان امروز",
+      wealth: "جذب رزق، برکت مالی و موفقیت در کار",
+      shield: "سپر حفاظتی، آرامش و دفع انرژی سنگین",
+      intuition: "شهود، خلوت، مراقبه و سفر درونی",
+      charisma: "کاریزما، نفوذ کلام و بیان اثرگذار"
     };
 
-    const promptText =
-      "تو «پیرمرد جواهرشناس و حکیم کهنسال» هستی و به «شهریار» (Reflector 6/2) مشاوره می‌دهی. " +
-      "شهریار این ۱۴ انگشتر با رکاب نقره را دارد: [۱.عقیق سرخ، ۲.گارنت، ۳.مالاکیت، ۴.ابسیدین، ۵.دُرّ نجف، ۶.آمیتیست، ۷.عقیق سوسنی، ۸.شفت‌العبد، ۹.زبرجد، ۱۰.فیروزه، ۱۱.عقیق شجر، ۱۲.توپاز، ۱۳.لاجورد، ۱۴.عقیق مشکی].\n" +
-      "وضعیت لحظه‌ای آسمان برای شهریار:\n" +
-      "- موقعیت ماه: تمِ «" + moonTheme + "»\n" +
-      "- کانال‌های فعال: " + activeChStr + "\n" +
-      "- شاخص شانس: کل " + lk.total + "% | مالی " + lk.wealth + "% | روابط " + lk.love + "% | اقدام " + lk.action + "%\n" +
-      "- اولویت انتخابی شهریار: «" + intentMap[currentIntent] + "»\n" +
-      "- پیشنهاد اولیه محاسباتی: نگین اول «" + ranked.primary.gem.short + "»، نگین مکمل «" + ranked.secondary.gem.short + "» و نگینی که امروز نباید دست کند: «" + ranked.avoid.short + "».\n\n" +
-      "در ۴ تا ۵ جمله بسیار جذاب، عمیق و کاربردی به شهریار بگو:\n" +
-      "۱. چرا امروز انگشتر «" + ranked.primary.gem.short + "» (در رکاب نقره) بهترین انتخاب برای هاله اوست و در کدام دست/انگشت دست کند؟\n" +
-      "۲. در چه ساعتی یا برای چه کاری در طول امروز می‌تواند از نگین مکمل («" + ranked.secondary.gem.short + "») کمک بگیرد؟\n" +
-      "۳. چرا امروز بهتر است سراغ «" + ranked.avoid.short + "» نرود؟ (بدون ذکر شماره دروازه‌ها و با لحنی گرم و حکیمانه بنویس).";
+    const systemPrompt = [
+      "شما «پیرمرد جواهرشناس و حکیم» هستید و به «شهریار» (Reflector 6/2) مشاوره می‌دهید.",
+      "کل پاسخ باید کاملاً به زبان فارسی روان، گرم، دقیق و مستقیم باشد؛ بدون هیچ متن انگلیسی یا مقدمه اضافی.",
+      "از ذکر شماره دروازه‌های عددی خودداری کن و با لحن حکیمانه و کاربردی در ۴ تا ۵ جمله بنویس."
+    ].join("\n");
 
-    const apiKey = window.getStore ? window.getStore("key", "") : "";
-    const aiRes = await callGemAI(apiKey, promptText);
+    const userPrompt = [
+      `روز هفته: ${ranked.dayInfo.name} (حاکم روز: ${ranked.dayInfo.planet})`,
+      `موقعیت ماه: برج ${ranked.moonZodiac.sign} (عنصر ${ranked.moonZodiac.fa}) — تم لحظه: «${moonTheme}»`,
+      `کانال‌های فعال: ${activeChStr}`,
+      `آمپر شانس: کل ${lk.total}% | مالی ${lk.wealth}% | روابط ${lk.love}% | اقدام ${lk.action}%`,
+      `نیت انتخابی شهریار: «${intentMap[currentIntent]}»`,
+      `پیشنهاد اول: ${ranked.primary.gem.name} (${ranked.primary.gem.finger})`,
+      `پیشنهاد مکمل: ${ranked.secondary.gem.short}`,
+      `نگینِ در استراحت امروز: ${ranked.avoid.short}`,
+      ``,
+      `بگو: ۱) چرا امروز «${ranked.primary.gem.short}» بهترین لنگر برای هاله شهریار است؟ ۲) چه زمانی در طول امروز از مکمل («${ranked.secondary.gem.short}») کمک بگیرد؟ ۳) چرا امروز بهتر است «${ranked.avoid.short}» در جعبه استراحت کند؟`
+    ].join("\n");
+
+    const aiRes = await callGemAI(systemPrompt, userPrompt);
 
     if (aiRes.ok) {
+      const safeHtml = aiRes.text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br/>");
       outBox.innerHTML =
         '<div style="font-size:0.7rem;color:#7dd3fc;font-weight:800;margin-bottom:5px">✨ نسخه جواهرشناس (' + aiRes.source + '):</div>' +
-        aiRes.text.replace(/\n/g, "<br/>");
+        safeHtml;
     } else {
       outBox.innerHTML =
-        '<div style="font-size:0.7rem;color:#fde68a;font-weight:800;margin-bottom:5px">✨ نسخه حکیمانه نگین امروز:</div>' +
-        'شهریار جان، امروز با توجه به جریان «' + moonTheme + '» در آسمان، رکاب نقره و نگین <b>' + ranked.primary.gem.short + '</b> در ' + ranked.primary.gem.finger + ' بهترین لنگر فرکانسی برای هاله آینه‌ای توست و «' + ranked.primary.gem.vibe + '» را برایت به ارمغان می‌آورد. اگر در طول روز نیاز به تغییر فاز داشتی، <b>' + ranked.secondary.gem.short + '</b> یار کمکی توست؛ اما امروز به دلیل نوع ارتعاش آسمان، بهتر است <b>' + ranked.avoid.short + '</b> در جعبه استراحت کند.';
+        '<span style="color:#fca5a5">⚠️ ' + (aiRes.error || "خطا در ارتباط با هوش مصنوعی") + '</span>';
     }
 
     btn.disabled = false;
@@ -447,12 +653,12 @@ window.GemTalismanModule = (function() {
     const drawerEl = document.getElementById("gemDrawerBox");
     const wasOpen = drawerEl ? drawerEl.classList.contains("open") : false;
 
-    const ranked = rankGemsForMoment(pls, act, lk, currentIntent);
+    const ranked = rankGemsForMoment(now, pls, act, lk, currentIntent);
     const top = ranked.primary.gem;
     const sec = ranked.secondary.gem;
     const avd = ranked.avoid;
     const reasonText = ranked.primary.reasons.length > 0
-      ? ranked.primary.reasons.slice(0, 2).join(" + ")
+      ? ranked.primary.reasons.slice(0, 3).join(" • ")
       : "تنظیم‌کننده ارتعاش نقره و ماه با هاله امروز شما";
 
     container.innerHTML =
@@ -460,7 +666,7 @@ window.GemTalismanModule = (function() {
         '<div class="gem-compact-row" onclick="window.toggleGemDrawer()">' +
           '<div class="gem-orb-badge" style="background:radial-gradient(circle at 30% 30%, #fff, ' + top.color + ' 65%, #020617)">' + top.icon + '</div>' +
           '<div class="gem-main-info">' +
-            '<div class="gem-top-label"><span>💍 نگین و رکاب نقره منتخب امروز</span><span>• ' + top.planets[0] + '</span></div>' +
+            '<div class="gem-top-label"><span>💍 نگین منتخب ' + ranked.dayInfo.name + '</span><span>• هم‌فرکانسی ' + ranked.matchPct + '%</span></div>' +
             '<div class="gem-selected-title" style="color:' + top.color + '">' + top.name + '</div>' +
           '</div>' +
           '<span id="gemExpandPill" class="gem-expand-pill">' + (wasOpen ? "بستن ▴" : "کالبدشکافی ▾") + '</span>' +
@@ -468,14 +674,20 @@ window.GemTalismanModule = (function() {
 
         '<div id="gemDrawerBox" class="gem-drawer' + (wasOpen ? " open" : "") + '">' +
           '<div class="gem-intent-tabs">' +
-            '<button class="gem-intent-btn' + (currentIntent === "auto" ? " active" : "") + '" onclick="window.setGemIntent(event, \'auto\')">🎯 آسمان امروز</button>' +
-            '<button class="gem-intent-btn' + (currentIntent === "wealth" ? " active" : "") + '" onclick="window.setGemIntent(event, \'wealth\')">💰 رزق و معامله</button>' +
-            '<button class="gem-intent-btn' + (currentIntent === "shield" ? " active" : "") + '" onclick="window.setGemIntent(event, \'shield\')">🛡️ سپر حفاظتی</button>' +
-            '<button class="gem-intent-btn' + (currentIntent === "charisma" ? " active" : "") + '" onclick="window.setGemIntent(event, \'charisma\')">🗣️ کاریزما و نفوذ</button>' +
+            '<button class="gem-intent-btn' + (currentIntent === "auto" ? " active" : "") + '" onclick="window.setGemIntent(event, \'auto\')">✨ موج آسمان</button>' +
+            '<button class="gem-intent-btn' + (currentIntent === "wealth" ? " active" : "") + '" onclick="window.setGemIntent(event, \'wealth\')">💰 برکت و کار</button>' +
+            '<button class="gem-intent-btn' + (currentIntent === "shield" ? " active" : "") + '" onclick="window.setGemIntent(event, \'shield\')">🛡️ آرامش و سپر</button>' +
+            '<button class="gem-intent-btn' + (currentIntent === "intuition" ? " active" : "") + '" onclick="window.setGemIntent(event, \'intuition\')">👁️ شهود و خلوت</button>' +
+            '<button class="gem-intent-btn' + (currentIntent === "charisma" ? " active" : "") + '" onclick="window.setGemIntent(event, \'charisma\')">🗣️ کاریزما</button>' +
+          '</div>' +
+
+          '<div class="gem-meta-badges">' +
+            '<span class="gem-meta-chip">🪐 حاکم ' + ranked.dayInfo.name + ': ' + ranked.dayInfo.planet + '</span>' +
+            '<span class="gem-meta-chip">🌙 ماه در ' + ranked.moonZodiac.sign + ' (' + ranked.moonZodiac.fa + ')</span>' +
           '</div>' +
 
           '<div class="gem-reason-box" style="border-right-color:' + top.color + '">' +
-            '<div><b style="color:#fde68a">✨ چرایی انتخاب این نگین:</b> ' + reasonText + '</div>' +
+            '<div><b style="color:#fde68a">✨ چرایی انتخاب امروز:</b> ' + reasonText + '</div>' +
             '<div style="margin-top:3px;color:#cbd5e1"><b>💎 اثر ارتعاشی:</b> ' + top.vibe + '</div>' +
             '<div style="margin-top:3px;color:#7dd3fc;font-size:0.73rem"><b>🖐️ دست و انگشت پیشنهادی:</b> ' + top.finger + '</div>' +
           '</div>' +
