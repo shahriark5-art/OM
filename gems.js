@@ -397,14 +397,14 @@ window.GemTalismanModule = (function () {
         score += 16;
         reasons.push("حفظ شفافیت آینه‌ای در میدان باز رفلکتور");
       }
-      if ((isDetriment || luck.total < 42) && g.roles.includes("shield")) {
+      if ((isDetriment || luck.total < 35) && g.roles.includes("shield")) {
         score += 17;
         reasons.push("سپر آرامش در فاز احتیاط آسمان");
       }
-      if ((isDetriment || luck.total < 40) && g.fiery) {
+      if ((isDetriment || luck.total < 33) && g.fiery) {
         score -= 16;
       }
-      if ((isExalted || luck.total >= 72) && (g.roles.includes("wealth") || g.roles.includes("charisma"))) {
+      if ((isExalted || luck.total >= 68) && (g.roles.includes("wealth") || g.roles.includes("charisma"))) {
         score += 10;
         reasons.push("تثبیت موج صعودی و اقبال امروز");
       }
@@ -441,7 +441,7 @@ window.GemTalismanModule = (function () {
 
     // انتخاب نگینی که امروز بهتر است استراحت کند
     let avoidGem = scored[scored.length - 1].gem;
-    if (isDetriment || luck.total < 42) {
+    if (isDetriment || luck.total < 35) {
       const fieryOne = GEMS.find((x) => x.fiery && x.id !== primary.gem.id && x.id !== secondary.gem.id);
       if (fieryOne) avoidGem = fieryOne;
     }

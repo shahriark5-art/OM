@@ -157,13 +157,13 @@ window.GalacticLuckModule = (function() {
     };
     const focusLbl = focusMap[mode] || "شهود و هم‌زمانی";
 
-    if (score >= 80) {
+    if (score >= 78) {
       return "موج عالی برای اقدام در «" + focusLbl + "»، شروع مکالمات مهم یا برداشتن گام عملیِ سنجیده.";
     }
     if (score >= 62) {
       return "زمان مناسب برای پیشبرد کارهای «" + focusLbl + "» با ریتم آرام و هوشیارانه.";
     }
-    if (score >= 42) {
+    if (score >= 45) {
       return "بهترین حالت برای کارهای روتین، مرتب‌سازی و مشاهده دقیق پیش از تعهد بزرگ.";
     }
     return "وقت خلوتِ رفلکتوری، استراحت و پرهیز از تصمیم عجولانه یا واکنش هیجانی است.";
@@ -180,7 +180,7 @@ window.GalacticLuckModule = (function() {
     const mode = window.getStore ? window.getStore("luckMode", "total") : "total";
     const gemHint = gemMap[mode] || gemMap.total;
 
-    if (score >= 70) {
+    if (score >= 68) {
       return "هم‌نوایی بالا با " + gemHint + " (دروازه ماه " + (moon ? moon.gate : "-") + ")";
     }
     if (score >= 45) {
@@ -194,21 +194,13 @@ window.GalacticLuckModule = (function() {
       return { text: "در حال رصد موج بعدی..." };
     }
     const basePls = window.calcPlanets(now);
-    const baseAct = [];
-    window.DB.forEach(ch => {
-      const tp = basePls.find(p => p.gate === ch.g2);
-      if (tp) baseAct.push({ ch, p: tp });
-    });
+    const baseAct = window.collectActiveChannels ? window.collectActiveChannels(basePls) : [];
     const baseScore = window.calcGalacticLuck(basePls, baseAct, now)[mode];
 
     for (let step = 30; step <= 720; step += 30) {
       const fDt = new Date(now.getTime() + step * 60000);
       const fPls = window.calcPlanets(fDt);
-      const fAct = [];
-      window.DB.forEach(ch => {
-        const tp = fPls.find(p => p.gate === ch.g2);
-        if (tp) fAct.push({ ch, p: tp });
-      });
+      const fAct = window.collectActiveChannels ? window.collectActiveChannels(fPls) : [];
       const fScore = window.calcGalacticLuck(fPls, fAct, fDt)[mode];
       const diff = fScore - baseScore;
 
@@ -405,13 +397,13 @@ window.GalacticLuckModule = (function() {
     const lk = lastSnapshot && lastSnapshot.lk ? lastSnapshot.lk : (window.calcGalacticLuck ? window.calcGalacticLuck(pls, act, now) : { total: 50, wealth: 50, love: 50, action: 50 });
 
     const score = typeof lk[mode] === "number" ? lk[mode] : 50;
-    const modeColors = { total: "#22c55e", wealth: "#f5c56b", love: "#f43f5e", action: "#38bdf8" };
+    const modeColors = { total: "#34d399", wealth: "#f5c56b", love: "#fb7185", action: "#38bdf8" };
     const color = modeColors[mode] || "#22c55e";
 
     const statEl = document.getElementById("luckStatTxt");
     const statusStr = statEl && statEl.textContent && statEl.textContent !== "در حال محاسبه..."
       ? statEl.textContent
-      : (score >= 70 ? "✨ جریان موافق و فرصت‌ساز" : (score >= 42 ? "🟢 تعادل پایدار" : "⚠️ فاز احتیاط و سکوت"));
+      : (score >= 65 ? "✨ جریان موافق و فرصت‌ساز" : (score >= 45 ? "🟢 تعادل پایدار" : "⚠️ فاز احتیاط و سکوت"));
 
     const peakChip = document.getElementById("goldenHourChip");
     const peakTxt = peakChip ? peakChip.textContent : "";

@@ -304,17 +304,11 @@ window.LunarCompassModule = (function() {
         if (window.calcPlanets && window.calcGalacticLuck) {
           const pls = window.calcPlanets(dt);
           const moon = pls[2];
-          const act = [];
-          if (window.DB) {
-            window.DB.forEach(ch => {
-              const tp = pls.find(p => p.gate === ch.g2);
-              if (tp) act.push({ ch, p: tp });
-            });
-          }
+          const act = window.collectActiveChannels ? window.collectActiveChannels(pls) : [];
           const lk = window.calcGalacticLuck(pls, act, dt);
           rawScore = Math.round((lk[scoreKey] * 0.6) + (lk.total * 0.4));
 
-          const moonCh = act.find(x => x.p.isMoon);
+          const moonCh = act.find(x => x.isMoonLock);
           if (moonCh) {
             rawScore += 9;
             reason = "قفل " + moonCh.ch.name;

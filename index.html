@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#020617" />
-  <title>OLDMAN v1.8 | نسخه آیینی و کهکشانی - شهریار</title>
+  <title>OLDMAN v1.9 | نسخه آیینی و کهکشانی - شهریار</title>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-  <link rel="stylesheet" href="style.css?v=1.8" />
+  <link rel="stylesheet" href="style.css?v=1.9" />
   <style>
     .komax-fab-wrap {
       display: flex;
@@ -46,7 +46,7 @@
   <div class="cosmic-dust"></div>
   <div class="wrap">
     <header>
-      <div class="logo">OLDMAN v1.8</div>
+      <div class="logo">OLDMAN v1.9</div>
       <div class="meta">
         <span>کاربر: شهریار (Reflector 6/2)</span>
         <span id="clockDisplay">--:--</span>
@@ -56,49 +56,60 @@
     <!-- نوار جواهرنشان و مشاور ۱۴ انگشتر نقره -->
     <div id="gemTalismanMount"></div>
 
-    <!-- آمپر شانس -->
+    <!-- آمپر شانس کهکشانی — نسخه‌ی دوم -->
     <div id="luckCardBox" class="luck-card">
       <div class="luck-head">
-        <span class="luck-title">🧭 آمپر شانس کهکشانی (۰ تا ۱۰۰)</span>
+        <div class="luck-title-block">
+          <span class="luck-title">🧭 آمپر شانس کهکشانی</span>
+          <span class="luck-subtitle">موج لحظه‌ای چارت تو؛ نمره‌ی بالای ۸۰ یعنی موج کمیاب</span>
+        </div>
         <span id="trendPill" class="trend-pill">در حال سنجش...</span>
       </div>
-      <div class="luck-mode-tabs">
+      <div class="luck-mode-tabs" role="tablist" aria-label="بُعد شانس">
         <button id="modeBtn-total" class="mode-tab active" onclick="setLuckGaugeMode('total')">🎯 شانس کل</button>
         <button id="modeBtn-wealth" class="mode-tab" onclick="setLuckGaugeMode('wealth')">💰 مالی</button>
         <button id="modeBtn-love" class="mode-tab" onclick="setLuckGaugeMode('love')">❤️ روابط</button>
         <button id="modeBtn-action" class="mode-tab" onclick="setLuckGaugeMode('action')">⚡ اقدام</button>
       </div>
-      <div class="gauge-wrap" onclick="openModal('luckInspectModal')">
-        <svg class="gauge-svg" viewBox="0 0 240 138">
-          <path d="M 34 115 A 86 86 0 0 1 206 115" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" stroke-linecap="round"/>
-          <path d="M 34 115 A 86 86 0 0 1 65 49" fill="none" stroke="#ef4444" stroke-width="12" stroke-linecap="round"/>
-          <path d="M 65 49 A 86 86 0 0 1 156 37" fill="none" stroke="#f5c56b" stroke-width="12"/>
-          <path d="M 156 37 A 86 86 0 0 1 206 115" fill="none" stroke="#22c55e" stroke-width="12" stroke-linecap="round"/>
-          <g font-size="9" fill="#94a3b8" font-weight="700" text-anchor="middle">
-            <text x="19" y="118" fill="#ef4444">0</text><text x="34" y="68">20</text><text x="72" y="31">40</text><text x="120" y="18" fill="#f5c56b">50</text><text x="168" y="31">60</text><text x="206" y="68">80</text><text x="223" y="118" fill="#22c55e">100</text>
+      <div class="gauge-hero" onclick="openModal('luckInspectModal')" title="کالبدشکافی عوامل">
+        <svg class="gauge-ring" viewBox="0 0 260 260" aria-hidden="true">
+          <defs>
+            <linearGradient id="luckGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop id="luckGradFrom" offset="0%" stop-color="#22c55e"/>
+              <stop id="luckGradTo" offset="100%" stop-color="#a3e635"/>
+            </linearGradient>
+          </defs>
+          <circle cx="130" cy="130" r="104" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="17"
+                  stroke-dasharray="436.3 653.5" stroke-linecap="round" transform="rotate(150 130 130)"/>
+          <circle id="luckArc" cx="130" cy="130" r="104" fill="none" stroke="url(#luckGrad)" stroke-width="17"
+                  stroke-dasharray="0 653.5" stroke-linecap="round" transform="rotate(150 130 130)"/>
+          <circle id="luckArcDot" cx="40" cy="182" r="9" fill="#34d399" stroke="#020617" stroke-width="3"/>
+          <g font-size="11" fill="#64748b" font-weight="700" text-anchor="middle">
+            <text x="34" y="216">۰</text>
+            <text x="130" y="16">۵۰</text>
+            <text x="226" y="216">۱۰۰</text>
           </g>
-          <g id="luckNeedle" class="needle" style="transform:rotate(0deg)">
-            <polygon id="needlePoly" points="120,32 116,115 124,115" fill="#f5c56b"/>
-            <circle cx="120" cy="115" r="8.5" fill="#0f172a" stroke="#f5c56b" stroke-width="3"/>
-          </g>
-          <text id="luckValTxt" x="120" y="95" text-anchor="middle" font-size="24" font-weight="900" fill="#ffffff">--%</text>
-          <text id="luckModeSubTitle" x="120" y="132" text-anchor="middle" font-size="9.5" fill="#94a3b8">شاخص کل هم‌زمانی</text>
         </svg>
-        <div id="luckStatTxt" class="luck-status">در حال محاسبه...</div>
-        <button class="inspect-btn">🔍 کالبدشکافی عوامل</button>
+        <div class="gauge-center">
+          <div class="gauge-score"><span id="luckValTxt">--</span><span class="gauge-pct">٪</span></div>
+          <div id="luckModeSubTitle" class="gauge-mode-lbl">شاخص کل هم‌زمانی</div>
+          <div id="luckPercentile" class="gauge-percentile">در حال سنجش موج...</div>
+        </div>
       </div>
+      <div id="luckStatTxt" class="luck-status">در حال محاسبه...</div>
+      <button class="inspect-btn" onclick="openModal('luckInspectModal')">🔍 چرا این عدد؟ کالبدشکافی عوامل</button>
       <div class="sub-grid">
-        <div id="subBox-wealth" class="sub-item" onclick="setLuckGaugeMode('wealth')"><span class="sub-lbl">💰 مالی</span><b id="swVal" style="color:#f5c56b">--%</b><div class="bar-bg"><div id="swBar" class="bar-fill" style="width:50%;background:#f5c56b"></div></div></div>
-        <div id="subBox-love" class="sub-item" onclick="setLuckGaugeMode('love')"><span class="sub-lbl">❤️ روابط</span><b id="slVal" style="color:#f43f5e">--%</b><div class="bar-bg"><div id="slBar" class="bar-fill" style="width:50%;background:#f43f5e"></div></div></div>
-        <div id="subBox-action" class="sub-item" onclick="setLuckGaugeMode('action')"><span class="sub-lbl">⚡ اقدام</span><b id="svVal" style="color:#38bdf8">--%</b><div class="bar-bg"><div id="svBar" class="bar-fill" style="width:50%;background:#38bdf8"></div></div></div>
-        <div id="subBox-total" class="sub-item selected-sub" onclick="setLuckGaugeMode('total')"><span class="sub-lbl">👁️ شهود</span><b id="siVal" style="color:#22c55e">--%</b><div class="bar-bg"><div id="siBar" class="bar-fill" style="width:50%;background:#22c55e"></div></div></div>
+        <button id="subBox-wealth" class="sub-item" onclick="setLuckGaugeMode('wealth')"><span class="sub-lbl">💰 مالی</span><b id="swVal" style="color:#f5c56b">--%</b><span class="bar-bg"><span id="swBar" class="bar-fill" style="width:50%;background:linear-gradient(90deg,#f59e0b,#fde68a)"></span></span></button>
+        <button id="subBox-love" class="sub-item" onclick="setLuckGaugeMode('love')"><span class="sub-lbl">❤️ روابط</span><b id="slVal" style="color:#fb7185">--%</b><span class="bar-bg"><span id="slBar" class="bar-fill" style="width:50%;background:linear-gradient(90deg,#f43f5e,#fda4af)"></span></span></button>
+        <button id="subBox-action" class="sub-item" onclick="setLuckGaugeMode('action')"><span class="sub-lbl">⚡ اقدام</span><b id="svVal" style="color:#38bdf8">--%</b><span class="bar-bg"><span id="svBar" class="bar-fill" style="width:50%;background:linear-gradient(90deg,#0ea5e9,#7dd3fc)"></span></span></button>
+        <button id="subBox-total" class="sub-item selected-sub" onclick="setLuckGaugeMode('total')"><span class="sub-lbl">🎯 کل</span><b id="siVal" style="color:#34d399">--%</b><span class="bar-bg"><span id="siBar" class="bar-fill" style="width:50%;background:linear-gradient(90deg,#22c55e,#a3e635)"></span></span></button>
       </div>
       <div class="wave-box">
-        <div class="wave-head"><span id="waveTitleLbl">📊 نوسان ۲۴ ساعت آینده</span><span id="peakBadge" style="color:#7dd3fc;font-weight:700"></span></div>
-        <div id="luckWaveBars" class="wave-bars"></div>
+        <div class="wave-head"><span id="waveTitleLbl">🌊 موج ۲۴ ساعت آینده</span><span id="peakBadge" style="color:#7dd3fc;font-weight:700"></span></div>
+        <svg id="luckWaveSvg" class="wave-svg" viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="extremes-row">
-          <div id="goldenHourChip" class="extreme-chip gold-hr">🟢 اوج: ...</div>
-          <div id="cautionHourChip" class="extreme-chip red-hr">🔴 احتیاط: ...</div>
+          <div id="goldenHourChip" class="extreme-chip gold-hr">🟢 اوج ۲۴ ساعت: ...</div>
+          <div id="cautionHourChip" class="extreme-chip red-hr">🔴 کم‌موج‌ترین: ...</div>
         </div>
       </div>
     </div>
@@ -302,10 +313,10 @@
 
   <!-- بارگذاری فایل‌های ماژولار نسخه 1.8 با ضد کش -->
   <script src="ai.js?v=1.8"></script>
-  <script src="core.js?v=1.8"></script>
-  <script src="gems.js?v=1.8"></script>
-  <script src="luck.js?v=1.8"></script>
-  <script src="lunar.js?v=1.8"></script>
+  <script src="core.js?v=1.9"></script>
+  <script src="gems.js?v=1.9"></script>
+  <script src="luck.js?v=1.9"></script>
+  <script src="lunar.js?v=1.9"></script>
   <script src="weather.js?v=1.8"></script>
   <script src="picology.js?v=1.8.1"></script>
   <script>

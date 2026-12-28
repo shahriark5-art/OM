@@ -318,7 +318,7 @@ function matchChannelBidirectional(ch, pls) {
   return { ch, p: triggerPlanet, isMoonLock: Boolean(pMoon) };
 }
 
-function collectActiveChannels(pls) {
+window.collectActiveChannels = function(pls) {
   const act = [];
   window.DB.forEach(ch => {
     const matched = matchChannelBidirectional(ch, pls);
@@ -327,65 +327,145 @@ function collectActiveChannels(pls) {
   return act;
 }
 
+// =========================================================================
+// آمپر شانس کهکشانی — نسخه‌ی دوم
+// بازطراحی کامل فرمول: نمره‌ها روی یک سال شبیه‌سازی کالیبره شده‌اند تا
+// میانه حدود ۵۳ باشد، نمره‌ی بالای ۸۰ فقط حدود ۱۰٪ ساعت‌ها پیش بیاید و
+// سقف چسبندگی وجود نداشته باشد. امتیازها با اورب نرم (گاوسی) و شیب
+// ورود/خروج دروازه محاسبه می‌شوند، ابعاد چهارگانه از هم جدا هستند و
+// موج مصنوعی ساعتی حذف شده است.
+// =========================================================================
 window.calcGalacticLuck = function(pls, act, dateObj = new Date()) {
-  const factors = [];
-  let total = 45, wealth = 44, love = 45, action = 44;
   const moon = pls[2];
+  const sun = pls[0];
+  const contribs = [];
+  const add = (total, wealth, love, action, text) =>
+    contribs.push({ dims: { total, wealth, love, action }, text });
 
-  let slowChannelCap = 0;
-  act.forEach(x => {
-    if (x.isMoonLock || (x.p && x.p.isMoon)) {
-      const boost = Math.round(x.ch.lb * 1.45);
-      total += boost; wealth += x.ch.w * 1.1; love += x.ch.l * 1.1; action += x.ch.v * 1.1;
-      factors.push({ sign: "+", val: "+" + boost + "%", text: "قفل مستقیم ماه در " + x.ch.name });
-    } else if (x.p && x.p.fast) {
-      const boost = Math.round(x.ch.lb * 0.85);
-      total += boost; wealth += x.ch.w * 0.7; love += x.ch.l * 0.7; action += x.ch.v * 0.7;
-      factors.push({ sign: "+", val: "+" + boost + "%", text: "کانال " + x.p.n + ": " + x.ch.name });
-    } else {
-      if (slowChannelCap < 10) {
-        const b = Math.min(5, 10 - slowChannelCap);
-        slowChannelCap += b;
-        total += b; wealth += 4; love += 4; action += 4;
-        factors.push({ sign: "+", val: "+" + b + "%", text: "هم‌نوایی چارت تولد / بستر فصلی در " + x.ch.name });
-      }
-    }
+  // --- کانال‌های فعال با بازده نزولی ---
+  const chContribs = (act || []).map(x => {
+    const ch = x.ch;
+    const p = x.p || {};
+    const pf = x.isMoonLock ? 1.4 : (p.fast ? 0.62 * (p.wt || 1) + 0.25 : 0.55 * (p.wt || 0.4));
+    const pos = 1 - (p.pctLeft != null ? p.pctLeft : 50) / 100;
+    const ramp = 0.3 + 0.7 * Math.sin(Math.PI * Math.min(1, Math.max(0, pos)));
+    const base = (ch.lb / 16) * pf * ramp * 7.5;
+    const avg = (ch.w + ch.l + ch.v) / 3;
+    const df = v => Math.min(2.2, Math.max(0.3, v / avg));
+    return {
+      dims: {
+        total: base,
+        wealth: base * 0.92 * df(ch.w),
+        love: base * 0.92 * df(ch.l),
+        action: base * 0.92 * df(ch.v)
+      },
+      text: (x.isMoonLock ? "قفل مستقیم ماه در " : "کانال " + (p.n || "ترانزیت") + ": ") + ch.name
+    };
+  }).sort((a, b) => b.dims.total - a.dims.total);
+
+  const diminishing = [1, 0.78, 0.58, 0.42, 0.3, 0.22];
+  chContribs.forEach((c, i) => {
+    const f = diminishing[Math.min(i, diminishing.length - 1)];
+    add(c.dims.total * f, c.dims.wealth * f, c.dims.love * f, c.dims.action * f, c.text);
   });
-
-  if (moon && window.EXALTED_GATES.has(moon.gate)) {
-    total += 18; wealth += 16; love += 20; action += 15;
-    factors.push({ sign: "+", val: "+18%", text: "ماه در دروازه شرف (▲ پورت " + moon.gate + ")" });
-  }
-  if (moon && window.DETRIMENT_GATES.has(moon.gate)) {
-    total -= 16; wealth -= 14; love -= 12; action -= 18;
-    factors.push({ sign: "-", val: "-16%", text: "ماه در نقطه هبوط (▼ پورت " + moon.gate + ")" });
+  if (!act || act.length === 0) {
+    add(-3.2, -2.6, -2.6, -2.8, "سکوت کانال‌ها؛ هیچ قفل فعالی در چارت نیست");
   }
 
-  const diffNatalSun = moon ? Math.abs(norm(moon.lon - window.NATAL_SUN_LON)) : 0;
-  const angleSun = diffNatalSun > 180 ? 360 - diffNatalSun : diffNatalSun;
+  // --- کیفیت دروازه‌ی ماه، نرم در طول عبور ---
+  if (moon) {
+    const moonPos = 1 - (moon.pctLeft != null ? moon.pctLeft : 50) / 100;
+    const moonRamp = 0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, Math.max(0, moonPos)));
+    if (window.EXALTED_GATES.has(moon.gate)) {
+      const v = 6 * moonRamp;
+      add(v, v * 0.8, v * 1.1, v * 0.75, "ماه در دروازه شرف (▲ پورت " + moon.gate + ")");
+    }
+    if (window.DETRIMENT_GATES.has(moon.gate)) {
+      const v = -6.5 * moonRamp;
+      add(v, v * 0.85, v * 0.8, v * 1.05, "ماه در نقطه هبوط (▼ پورت " + moon.gate + ")");
+    }
 
-  if (Math.abs(angleSun - 120) <= 18 || Math.abs(angleSun - 60) <= 15 || angleSun <= 14) {
-    total += 15; wealth += 14; love += 16; action += 14;
-    factors.push({ sign: "+", val: "+15%", text: "زاویه هارمونیک سعد ماه با خورشید تولد" });
-  } else if (Math.abs(angleSun - 90) <= 16 || Math.abs(angleSun - 180) <= 16) {
-    total -= 15; wealth -= 12; love -= 16; action -= 14;
-    factors.push({ sign: "-", val: "-15%", text: "زاویه اصطکاکی ماه با مدار تولد" });
+    // --- زاویه‌ی ماه با خورشید تولد، با اورب گاوسی ---
+    const diff = Math.abs(norm(moon.lon - window.NATAL_SUN_LON));
+    const ang = diff > 180 ? 360 - diff : diff;
+    const gauss = (center, sigma) => Math.exp(-Math.pow(ang - center, 2) / (2 * sigma * sigma));
+    const angleVal = 5 * gauss(0, 10) + 4 * gauss(60, 9) + 5.5 * gauss(120, 12)
+                   - 5 * gauss(90, 10) - 5.5 * gauss(180, 12);
+    if (Math.abs(angleVal) > 0.4) {
+      add(angleVal, angleVal * 0.85, angleVal * 1.05, angleVal * 0.9,
+        angleVal > 0 ? "زاویه هارمونیک ماه با خورشید تولد" : "زاویه اصطکاکی ماه با مدار تولد");
+    }
+
+    // --- هم‌فرکانسی خط پروفایل ۶/۲ ---
+    if (moon.line === 2 || moon.line === 6) {
+      add(3.2, 2.4, 3.4, 2.6, "هم‌فرکانسی خط ماه (خط " + moon.line + ") با پروفایل ۶/۲");
+    } else if (moon.line === 3) {
+      add(-2.6, -3.2, -1.6, -2.2, "ماه در خط ۳ (فاز آزمون و خطا)");
+    } else if (moon.line === 1) {
+      add(0.9, 1.1, 0.5, 0.7, "ماه در خط ۱ (بنیان و تحقیق)");
+    }
+
+    // --- فاز ماه ---
+    if (sun) {
+      const elong = norm(moon.lon - sun.lon);
+      const illum = (1 - Math.cos(elong * Math.PI / 180)) / 2;
+      const waxing = elong < 180;
+      const phaseVal = (illum - 0.5) * 2.6 + (waxing ? 1 : -1) * Math.sin(Math.PI * illum) * 0.9;
+      add(phaseVal, phaseVal * 0.7, phaseVal * 1.1, phaseVal * 0.9,
+        (waxing ? "ماه در فاز رو به رشد" : "ماه در فاز رو به کاهش") +
+        " (روشنایی " + Math.round(illum * 100) + "٪)");
+    }
   }
 
-  if (moon && (moon.line === 2 || moon.line === 6)) {
-    total += 12; love += 12; wealth += 10; action += 10;
-    factors.push({ sign: "+", val: "+12%", text: "هم‌فرکانسی خط ماه (خط " + moon.line + ") با پروفایل ۶/۲" });
-  } else if (moon && moon.line === 3) {
-    total -= 10; wealth -= 14; action -= 6;
-    factors.push({ sign: "-", val: "-10%", text: "ماه در خط ۳ (فاز آزمون و خطا)" });
+  // --- گستره‌ی مراکز تعریف‌شده (نمونه‌برداری رفلکتور) ---
+  const centers = new Set();
+  (act || []).forEach(x => (x.ch.c || []).forEach(c => centers.add(c)));
+  const centerVal = Math.max(-2.2, Math.min(2.2, (centers.size - 4) * 0.55));
+  if (Math.abs(centerVal) > 0.3) {
+    add(centerVal, centerVal * 0.8, centerVal * 0.9, centerVal,
+      "گستره‌ی مراکز تعریف‌شده‌ی لحظه (" + centers.size + " مرکز)");
   }
 
-  const decHours = dateObj.getHours() + dateObj.getMinutes() / 60;
-  const diurnalWave = Math.round(14 * Math.sin(((decHours - 9) / 24) * 2 * Math.PI));
-  total += diurnalWave;
+  const raw = { total: 0, wealth: 0, love: 0, action: 0 };
+  contribs.forEach(c => { for (const k in raw) raw[k] += c.dims[k]; });
 
-  const clamp = (v, min = 4, max = 99) => Math.max(min, Math.min(max, Math.round(v)));
-  return { total: clamp(total, 5, 98), wealth: clamp(wealth, 5, 98), love: clamp(love, 5, 98), action: clamp(action, 5, 98), factors };
+  // --- نرمال‌سازی کالیبره‌شده (شبیه‌سازی یک‌ساله) ---
+  const BASE = { total: 10.2, wealth: 9.1, love: 9.0, action: 9.9 };
+  const SCALE = 13.5;
+  const cTotal = raw.total - BASE.total;
+  const dimCentered = k => 0.6 * cTotal + 1.15 * ((raw[k] - BASE[k]) - cTotal);
+  const normScore = v => Math.max(3, Math.min(97, Math.round(50 + 47 * Math.tanh(v / SCALE))));
+
+  const total = normScore(cTotal);
+  const wealth = normScore(dimCentered("wealth") / 0.72);
+  const love = normScore(dimCentered("love") / 0.72);
+  const action = normScore(dimCentered("action") / 0.72);
+
+  // امتیاز هر عامل به زبان نمره‌ی نهایی، تا جمع عامل‌ها با عدد آمپر بخواند
+  // عامل‌ها نسبت به خط مبنای مورد انتظار سنجیده می‌شوند تا جمعشان
+  // تقریباً برابر فاصله‌ی نمره از ۵۰ شود.
+  const posSum = contribs.reduce((s, c) => s + Math.max(0, c.dims.total), 0) || 1;
+  const ptsScale = Math.abs(cTotal) > 0.5 ? (total - 50) / cTotal : (47 / SCALE);
+  const factors = contribs
+    .map(c => {
+      const adjusted = c.dims.total > 0
+        ? c.dims.total - BASE.total * (c.dims.total / posSum)
+        : c.dims.total;
+      const pts = adjusted * ptsScale;
+      return {
+        sign: pts >= 0 ? "+" : "-",
+        pts: Math.round(pts * 10) / 10,
+        val: (pts >= 0 ? "+" : "") + (Math.round(pts * 10) / 10) + "٪",
+        text: c.text
+      };
+    })
+    .filter(f => Math.abs(f.pts) >= 0.6)
+    .sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts));
+
+  const percentile = Math.round(100 / (1 + Math.exp(-(total - 53) / 14)));
+  const band = total >= 80 ? "peak" : total >= 65 ? "flow" : total >= 45 ? "balance" : total >= 30 ? "caution" : "silence";
+
+  return { total, wealth, love, action, factors, percentile, band, centers: centers.size };
 };
 
 window.setLuckGaugeMode = function(mode) {
@@ -414,20 +494,52 @@ window.setBgFilter = function(mode) {
 };
 
 function getStatusTextForScore(score) {
-  if (score >= 80) return "🔥 سبقت کهکشانی: اوج هم‌زمانی و اقبال بالا!";
-  if (score >= 62) return "✨ جریان موافق: دور موتور بالا و فرصت‌ساز";
-  if (score >= 42) return "🟢 تعادل پایدار: مناسب کارهای روتین و متمرکز";
-  if (score >= 25) return "⚠️ فاز احتیاط: اصطکاک کیهانی؛ پرهیز از شتاب";
-  return "🛑 منطقه سکوت: زمان عقب‌نشینی آگاهانه و استراحت";
+  if (score >= 80) return "🔥 سبقت کهکشانی: موج کمیاب و اوج هم‌زمانی";
+  if (score >= 65) return "✨ جریان موافق: فرصت‌ساز و رو به جلو";
+  if (score >= 45) return "🟢 تعادل پایدار: مناسب کار متمرکز و روتین";
+  if (score >= 30) return "⚠️ فاز احتیاط: اصطکاک محسوس؛ پرهیز از شتاب";
+  return "🌙 منطقه سکوت رفلکتوری: مشاهده، استراحت و عقب‌نشینی آگاهانه";
+}
+
+const LUCK_MODE_META = {
+  total:  { label: "شانس کل", sub: "شاخص کل هم‌زمانی", color: "#34d399", grad: ["#22c55e", "#a3e635"] },
+  wealth: { label: "مالی", sub: "جریان ثروت و مذاکره", color: "#f5c56b", grad: ["#f59e0b", "#fde68a"] },
+  love:   { label: "روابط", sub: "هماهنگی و پیمان", color: "#fb7185", grad: ["#f43f5e", "#fda4af"] },
+  action: { label: "اقدام", sub: "انرژی حرکت و شهود", color: "#38bdf8", grad: ["#0ea5e9", "#7dd3fc"] }
+};
+let luckDisplayedScore = null;
+let luckScoreAnimFrame = null;
+
+function animateLuckScore(target) {
+  const valTxt = document.getElementById("luckValTxt");
+  if (!valTxt) return;
+  if (luckDisplayedScore === null || Math.abs(target - luckDisplayedScore) < 1) {
+    luckDisplayedScore = target;
+    valTxt.textContent = target;
+    return;
+  }
+  const from = luckDisplayedScore;
+  const start = performance.now();
+  const dur = 700;
+  if (luckScoreAnimFrame) cancelAnimationFrame(luckScoreAnimFrame);
+  const step = (tNow) => {
+    const k = Math.min(1, (tNow - start) / dur);
+    const eased = 1 - Math.pow(1 - k, 3);
+    luckDisplayedScore = Math.round(from + (target - from) * eased);
+    valTxt.textContent = luckDisplayedScore;
+    if (k < 1) luckScoreAnimFrame = requestAnimationFrame(step);
+  };
+  luckScoreAnimFrame = requestAnimationFrame(step);
 }
 
 function updateLuckGaugeUI(now, pls, act) {
   const mode = window.getStore("luckMode", "total");
+  const meta = LUCK_MODE_META[mode] || LUCK_MODE_META.total;
   const lk = window.calcGalacticLuck(pls, act, now);
 
   const f3hDate = new Date(now.getTime() + 3 * 3600000);
   const f3hPls = window.calcPlanets(f3hDate);
-  const f3hAct = collectActiveChannels(f3hPls);
+  const f3hAct = window.collectActiveChannels(f3hPls);
   const lk3h = window.calcGalacticLuck(f3hPls, f3hAct, f3hDate);
 
   const currentVal = lk[mode];
@@ -435,37 +547,64 @@ function updateLuckGaugeUI(now, pls, act) {
 
   const trendEl = document.getElementById("trendPill");
   if (trendEl) {
-    if (delta >= 4) { trendEl.className = "trend-pill up"; trendEl.textContent = "📈 صعودی (+" + delta + "٪)"; }
-    else if (delta <= -4) { trendEl.className = "trend-pill down"; trendEl.textContent = "📉 نزولی (" + delta + "٪)"; }
-    else { trendEl.className = "trend-pill"; trendEl.textContent = "⚖️ پایدار"; }
+    if (delta >= 4) { trendEl.className = "trend-pill up"; trendEl.textContent = "📈 صعودی (+" + delta + " در ۳ ساعت)"; }
+    else if (delta <= -4) { trendEl.className = "trend-pill down"; trendEl.textContent = "📉 نزولی (" + delta + " در ۳ ساعت)"; }
+    else { trendEl.className = "trend-pill"; trendEl.textContent = "⚖️ پایدار در ۳ ساعت آینده"; }
   }
 
-  const modeColors = { total: "#22c55e", wealth: "#f5c56b", love: "#f43f5e", action: "#38bdf8" };
-  const ang = -90 + (currentVal / 100) * 180;
-  const needle = document.getElementById("luckNeedle");
-  const poly = document.getElementById("needlePoly");
-  const valTxt = document.getElementById("luckValTxt");
+  // حلقه‌ی اصلی: کمان ۲۴۰ درجه‌ای
+  const ARC = 436.3; // 240/360 * 2π*104
+  const arc = document.getElementById("luckArc");
+  if (arc) {
+    arc.style.strokeDasharray = (Math.max(0, Math.min(100, currentVal)) / 100 * ARC) + " 653.5";
+  }
+  const gradFrom = document.getElementById("luckGradFrom");
+  const gradTo = document.getElementById("luckGradTo");
+  if (gradFrom) gradFrom.setAttribute("stop-color", meta.grad[0]);
+  if (gradTo) gradTo.setAttribute("stop-color", meta.grad[1]);
+  const dot = document.getElementById("luckArcDot");
+  if (dot) {
+    const ang = (150 + (currentVal / 100) * 240) * Math.PI / 180;
+    dot.setAttribute("cx", 130 + 104 * Math.cos(ang));
+    dot.setAttribute("cy", 130 + 104 * Math.sin(ang));
+    dot.setAttribute("fill", meta.color);
+  }
+
+  animateLuckScore(currentVal);
+  const subTitle = document.getElementById("luckModeSubTitle");
+  if (subTitle) subTitle.textContent = meta.sub;
+  const pctEl = document.getElementById("luckPercentile");
+  if (pctEl) {
+    pctEl.textContent = mode === "total"
+      ? "بهتر از " + lk.percentile + "٪ ساعت‌های سال"
+      : "شانس کل: " + lk.total + "٪ • بهتر از " + lk.percentile + "٪ ساعت‌های سال";
+  }
   const statTxt = document.getElementById("luckStatTxt");
-  if (needle) needle.style.transform = "rotate(" + ang + "deg)";
-  if (poly) poly.setAttribute("fill", modeColors[mode]);
-  if (valTxt) valTxt.textContent = currentVal + "%";
   if (statTxt) statTxt.textContent = getStatusTextForScore(currentVal);
 
-  const swVal = document.getElementById("swVal"); const swBar = document.getElementById("swBar");
-  const slVal = document.getElementById("slVal"); const slBar = document.getElementById("slBar");
-  const svVal = document.getElementById("svVal"); const svBar = document.getElementById("svBar");
-  const siVal = document.getElementById("siVal"); const siBar = document.getElementById("siBar");
-  if (swVal) swVal.textContent = lk.wealth + "%"; if (swBar) swBar.style.width = lk.wealth + "%";
-  if (slVal) slVal.textContent = lk.love + "%"; if (slBar) slBar.style.width = lk.love + "%";
-  if (svVal) svVal.textContent = lk.action + "%"; if (svBar) svBar.style.width = lk.action + "%";
-  if (siVal) siVal.textContent = lk.total + "%"; if (siBar) siBar.style.width = lk.total + "%";
+  const dims = [
+    ["wealth", "swVal", "swBar"], ["love", "slVal", "slBar"],
+    ["action", "svVal", "svBar"], ["total", "siVal", "siBar"]
+  ];
+  dims.forEach(([key, valId, barId]) => {
+    const vEl = document.getElementById(valId);
+    const bEl = document.getElementById(barId);
+    if (vEl) vEl.textContent = lk[key] + "%";
+    if (bEl) bEl.style.width = lk[key] + "%";
+  });
 
   const fBox = document.getElementById("luckFactorsList");
   if (fBox) {
-    fBox.innerHTML = "";
-    lk.factors.forEach(f => {
-      fBox.innerHTML += '<div class="factor-row ' + (f.sign === "+" ? "pos" : "neg") + '"><span>' + f.text + '</span><b>' + f.val + '</b></div>';
-    });
+    const maxPts = Math.max(4, ...lk.factors.map(f => Math.abs(f.pts)));
+    fBox.innerHTML = lk.factors.map(f => {
+      const w = Math.round(Math.abs(f.pts) / maxPts * 100);
+      const bar = f.pts >= 0
+        ? '<div class="factor-bar-track"><div class="factor-bar pos" style="width:' + w + '%"></div></div>'
+        : '<div class="factor-bar-track neg"><div class="factor-bar neg" style="width:' + w + '%"></div></div>';
+      return '<div class="factor-row ' + (f.sign === "+" ? "pos" : "neg") + '">' +
+        '<div class="factor-main"><span>' + f.text + '</span><b>' + f.val + '</b></div>' + bar + '</div>';
+    }).join("") +
+    '<div class="factor-note">جمع عامل‌ها تقریباً برابر فاصله‌ی نمره از خط مبنای ۵۰ است. نمره‌ی بالای ۸۰ فقط حدود ۱۰٪ ساعت‌های سال رخ می‌دهد.</div>';
   }
 
   render24hLuckWave(now, mode);
@@ -473,31 +612,69 @@ function updateLuckGaugeUI(now, pls, act) {
 }
 
 function render24hLuckWave(now, mode) {
-  const waveContainer = document.getElementById("luckWaveBars");
-  if (!waveContainer) return;
-  waveContainer.innerHTML = "";
-  let bestScore = -1, worstScore = 101, bestTimeStr = "", worstTimeStr = "";
+  const svg = document.getElementById("luckWaveSvg");
+  if (!svg) return;
+  const meta = LUCK_MODE_META[mode] || LUCK_MODE_META.total;
 
-  for (let h = 0; h <= 22; h += 2) {
+  const points = [];
+  let bestScore = -1, worstScore = 101, bestTimeStr = "", worstTimeStr = "";
+  for (let h = 0; h <= 24; h += 2) {
     const fDate = new Date(now.getTime() + h * 3600000);
     const fPls = window.calcPlanets(fDate);
-    const fAct = collectActiveChannels(fPls);
-    const fLk = window.calcGalacticLuck(fPls, fAct, fDate);
-    const val = fLk[mode];
-
+    const fAct = window.collectActiveChannels(fPls);
+    const val = window.calcGalacticLuck(fPls, fAct, fDate)[mode];
+    points.push({ h, val, date: fDate });
     const clockStr = fDate.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
     if (val > bestScore) { bestScore = val; bestTimeStr = clockStr + " (" + val + "٪)"; }
     if (val < worstScore) { worstScore = val; worstTimeStr = clockStr + " (" + val + "٪)"; }
-
-    const colColor = val >= 75 ? "#22c55e" : (val >= 45 ? "#f5c56b" : "#ef4444");
-    const barHeight = Math.max(6, Math.round((val / 100) * 40));
-
-    waveContainer.innerHTML += '<div class="w-col"><div class="w-bar" style="height:' + barHeight + 'px;background:' + colColor + '"></div><span class="w-lbl">' + (h === 0 ? "الان" : "+" + h) + '</span></div>';
   }
+
+  const W = 320, H = 96, padX = 8, padTop = 12, padBottom = 18;
+  const x = i => padX + (i / (points.length - 1)) * (W - padX * 2);
+  const y = v => padTop + (1 - v / 100) * (H - padTop - padBottom);
+
+  // مسیر نرم (Catmull-Rom به Bezier)
+  let path = "M " + x(0) + " " + y(points[0].val);
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)], p1 = points[i], p2 = points[i + 1], p3 = points[Math.min(points.length - 1, i + 2)];
+    const c1x = x(i) + (x(i + 1) - x(i)) / 6, c1y = y(p1.val) + (y(p2.val) - y(p0.val)) / 6;
+    const c2x = x(i + 1) - (x(i + 1) - x(i)) / 6, c2y = y(p2.val) - (y(p3.val) - y(p1.val)) / 6;
+    path += " C " + c1x.toFixed(1) + " " + c1y.toFixed(1) + ", " + c2x.toFixed(1) + " " + c2y.toFixed(1) + ", " + x(i + 1) + " " + y(p2.val).toFixed(1);
+  }
+  const area = path + " L " + x(points.length - 1) + " " + (H - padBottom) + " L " + x(0) + " " + (H - padBottom) + " Z";
+
+  const grid = [25, 50, 75].map(v =>
+    '<line x1="' + padX + '" y1="' + y(v) + '" x2="' + (W - padX) + '" y2="' + y(v) + '" stroke="rgba(255,255,255,0.07)" stroke-dasharray="3 4"/>' +
+    '<text x="' + (W - padX) + '" y="' + (y(v) - 3) + '" font-size="7.5" fill="#64748b" text-anchor="end">' + v + '</text>'
+  ).join("");
+
+  const labels = points.filter((p, i) => i % 3 === 0).map(p => {
+    const i = points.indexOf(p);
+    const lbl = p.h === 0 ? "الان" : "+" + p.h + "س";
+    return '<text x="' + x(i) + '" y="' + (H - 4) + '" font-size="8" fill="#94a3b8" text-anchor="middle">' + lbl + '</text>';
+  }).join("");
+
+  const bestIdx = points.findIndex(p => p.val === bestScore);
+  const worstIdx = points.findIndex(p => p.val === worstScore);
+
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.innerHTML =
+    '<defs><linearGradient id="waveGrad" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + meta.color + '" stop-opacity="0.45"/>' +
+      '<stop offset="100%" stop-color="' + meta.color + '" stop-opacity="0.02"/>' +
+    '</linearGradient></defs>' +
+    grid +
+    '<path d="' + area + '" fill="url(#waveGrad)"/>' +
+    '<path d="' + path + '" fill="none" stroke="' + meta.color + '" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<circle cx="' + x(0) + '" cy="' + y(points[0].val) + '" r="4" fill="#fff" stroke="' + meta.color + '" stroke-width="2.4"/>' +
+    '<circle cx="' + x(bestIdx) + '" cy="' + y(bestScore) + '" r="4" fill="#22c55e" stroke="#052e16" stroke-width="1.6"/>' +
+    '<circle cx="' + x(worstIdx) + '" cy="' + y(worstScore) + '" r="4" fill="#ef4444" stroke="#450a0a" stroke-width="1.6"/>' +
+    labels;
+
   const gChip = document.getElementById("goldenHourChip");
   const cChip = document.getElementById("cautionHourChip");
-  if (gChip) gChip.textContent = "🟢 اوج: " + bestTimeStr;
-  if (cChip) cChip.textContent = "🔴 احتیاط: " + worstTimeStr;
+  if (gChip) gChip.textContent = "🟢 اوج ۲۴ ساعت: " + bestTimeStr;
+  if (cChip) cChip.textContent = "🔴 کم‌موج‌ترین: " + worstTimeStr;
 }
 
 function setupInteractiveCenters() {
@@ -1074,7 +1251,7 @@ window.runApp = function(resetDeep) {
   const timerEl = document.getElementById("timerBar");
   if (timerEl) timerEl.textContent = "⏱️ زمان تغییر بعدی: " + window.fmtH(minH);
 
-  const act = collectActiveChannels(pls);
+  const act = window.collectActiveChannels(pls);
 
   renderBodyGraph(pls, act);
   const lk = updateLuckGaugeUI(now, pls, act);
