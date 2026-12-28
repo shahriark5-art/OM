@@ -4,7 +4,6 @@
 window.WeatherFortuneModule = (function() {
   let deepCnt = 0;
   let isBusy = false;
-  let cachedWeatherModel = "";
 
   const STAGE_TITLES = [
     "🌤️ کلیک ۱: رادار ۳ تا ۶ ساعت آینده (موج حسی و ساعت تغییر فاز)",
@@ -15,19 +14,6 @@ window.WeatherFortuneModule = (function() {
     "🔮 کلیک ۶ (فالگیر اعظم): رمزگشایی از نیات پنهان اطرافیان و کلید گره‌گشایی",
     "🔮 کلیک ۷ (فالگیر اعظم): طالع کبیر، چرخش بخت و پیام سرنوشت در ماه پیش رو"
   ];
-
-  async function fetchWithTimeout(url, options, timeoutMs) {
-    const controller = new AbortController();
-    const tId = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { ...options, signal: controller.signal });
-      clearTimeout(tId);
-      return res;
-    } catch (err) {
-      clearTimeout(tId);
-      throw err;
-    }
-  }
 
   function updateButtonUI() {
     const btnEl = document.getElementById("deepExploreBtn");
@@ -142,95 +128,15 @@ window.WeatherFortuneModule = (function() {
       "با لحنی حماسی، عمیق و الهام‌بخش، تصویر بزرگ چرخش بخت شهریار در ماه پیش رو را ترسیم کن و بگو کائنات او را به سمت کدام قله هدایت می‌کند.";
   }
 
-  async function callWeatherOrFortuneAI(apiKey, promptText, isFortuneMode) {
-    const prov = window.getStore ? window.getStore("prov", "gemini") : "gemini";
-
-    // ۱. اتصال مستقیم به Google Gemini API (سازگار با کلیدهای AQ و AIza)
-    if (prov === "gemini" && apiKey && apiKey.trim().length > 10) {
-      const cleanKey = apiKey.trim();
-      const candidateModels = [];
-      if (cachedWeatherModel) candidateModels.push(cachedWeatherModel);
-
-      if (!cachedWeatherModel) {
-        try {
-          const listUrl = "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(cleanKey);
-          const listRes = await fetchWithTimeout(listUrl, {
-            method: "GET",
-            headers: { "x-goog-api-key": cleanKey }
-          }, 5500);
-
-          if (listRes.ok) {
-            const listData = await listRes.json();
-            if (listData && Array.isArray(listData.models)) {
-              const valid = listData.models
-                .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes("generateContent"))
-                .map(m => m.name.replace("models/", ""))
-                .filter(n => n.includes("gemini") && !n.includes("vision") && !n.includes("embedding") && !n.includes("imagen") && !n.includes("tts") && !n.includes("audio"));
-
-              valid.sort((a, b) => {
-                const score = name => (name.includes("flash") ? 10 : (name.includes("pro") ? 5 : 1));
-                return score(b) - score(a);
-              });
-
-              valid.forEach(m => { if (!candidateModels.includes(m)) candidateModels.push(m); });
-            }
-          }
-        } catch (e) {}
-      }
-
-      ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-001", "gemini-flash-latest", "gemini-2.5-pro"].forEach(m => {
-        if (!candidateModels.includes(m)) candidateModels.push(m);
-      });
-
-      for (let i = 0; i < candidateModels.length; i++) {
-        const modelName = candidateModels[i];
-        try {
-          const url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + encodeURIComponent(cleanKey);
-          const res = await fetchWithTimeout(url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": cleanKey
-            },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
-              generationConfig: { temperature: isFortuneMode ? 0.9 : 0.8 }
-            })
-          }, 9000);
-
-          const data = await res.json();
-          if (res.ok && data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0]) {
-            cachedWeatherModel = modelName;
-            return { ok: true, text: data.candidates[0].content.parts[0].text.trim(), source: "Gemini (" + modelName + ")" };
-          }
-        } catch (err) {
-          break;
-        }
-      }
-    }
-
-    // ۲. موتور ابری پشتیبان در صورت عدم دسترسی به گوگل
-    try {
-      const res2 = await fetchWithTimeout("https://text.pollinations.ai/openai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "openai",
-          messages: [{ role: "user", content: promptText }],
-          seed: Date.now()
-        })
-      }, 8500);
-
-      if (res2.ok) {
-        const d2 = await res2.json();
-        const txt2 = d2 && d2.choices && d2.choices[0] && d2.choices[0].message ? d2.choices[0].message.content : "";
-        if (txt2 && txt2.trim().length > 15) {
-          return { ok: true, text: txt2.trim(), source: "خرد ابری زنده" };
-        }
-      }
-    } catch (e) {}
-
-    return { ok: false };
+  // فراخوانی یکپارچه از لایه‌ی مشترک هوش مصنوعی (ai.js)؛
+  // در صورت خطا، فراخواننده از فال‌بک هوشمند داخلی استفاده می‌کند.
+  async function callWeatherOrFortuneAI(promptText, isFortuneMode) {
+    return window.OldmanAI.call({
+      prompt: promptText,
+      temperature: isFortuneMode ? 0.9 : 0.8,
+      maxTokens: 4096,
+      title: "OLDMAN Weather Radar"
+    });
   }
 
   function buildSmartLocalFallback(stage, snap) {
@@ -275,12 +181,11 @@ window.WeatherFortuneModule = (function() {
     const pls = state.pls || (window.calcPlanets ? window.calcPlanets(now) : []);
     const act = state.act || [];
     const lk = state.lk || null;
-    const apiKey = window.getStore ? window.getStore("key", "") : "";
 
     const snap = buildAstroSnapshot(now, pls, act, lk);
     const promptText = buildStagePrompt(currentStage, snap);
 
-    const aiRes = await callWeatherOrFortuneAI(apiKey, promptText, isFortuneMode);
+    const aiRes = await callWeatherOrFortuneAI(promptText, isFortuneMode);
     const finalTxt = aiRes.ok ? aiRes.text : buildSmartLocalFallback(currentStage, snap);
 
     if (srcTag) {
@@ -297,7 +202,7 @@ window.WeatherFortuneModule = (function() {
     div.className = "deep-item " + (isFortuneMode ? "fortune-live" : "weather-live");
     div.innerHTML =
       '<div class="deep-head"><span>' + stageHeaderTitle + '</span><span>' + tm + '</span></div>' +
-      '<div style="line-height:1.9">' + finalTxt.replace(/\n/g, "<br/>") + '</div>';
+      '<div style="line-height:1.9">' + window.OldmanAI.escapeHtml(finalTxt).replace(/\n/g, "<br/>") + '</div>';
 
     if (cont) cont.appendChild(div);
     updateButtonUI();

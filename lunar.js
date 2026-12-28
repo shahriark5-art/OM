@@ -5,7 +5,6 @@ window.LunarCompassModule = (function() {
   let activeTab = "active"; // 'active' | 'archived'
   let openCardId = null;
   let isBusy = false;
-  let cachedLunarModel = "";
 
   // وضعیت پیش‌نمایش و گفتگوی تعاملی با پیرمرد قبل از ثبت تصمیم
   let draftSession = null;
@@ -438,67 +437,16 @@ window.LunarCompassModule = (function() {
   // =========================================================================
   // گفتگوی تعاملی با پیرمرد قبل از ثبت تصمیم
   // =========================================================================
-  async function fetchWithTimeout(url, options, timeoutMs) {
-    const controller = new AbortController();
-    const tId = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { ...options, signal: controller.signal });
-      clearTimeout(tId);
-      return res;
-    } catch (err) {
-      clearTimeout(tId);
-      throw err;
-    }
-  }
-
-  async function callLunarAI(apiKey, promptText) {
-    if (apiKey && apiKey.trim().length > 10) {
-      const cleanKey = apiKey.trim();
-      const models = [];
-      if (cachedLunarModel) models.push(cachedLunarModel);
-      ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-001", "gemini-flash-latest"].forEach(m => {
-        if (!models.includes(m)) models.push(m);
-      });
-
-      for (let i = 0; i < models.length; i++) {
-        const modelName = models[i];
-        try {
-          const url = "https://generativelanguage.googleapis.com/v1beta/models/" + modelName + ":generateContent?key=" + encodeURIComponent(cleanKey);
-          const res = await fetchWithTimeout(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": cleanKey },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
-              generationConfig: { temperature: 0.82 }
-            })
-          }, 9000);
-          const data = await res.json();
-          if (res.ok && data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0]) {
-            cachedLunarModel = modelName;
-            return { ok: true, text: data.candidates[0].content.parts[0].text.trim() };
-          }
-        } catch (e) { break; }
-      }
-    }
-
-    try {
-      const res2 = await fetchWithTimeout("https://text.pollinations.ai/openai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "openai",
-          messages: [{ role: "user", content: promptText }],
-          seed: Date.now()
-        })
-      }, 8500);
-      if (res2.ok) {
-        const d2 = await res2.json();
-        const txt2 = d2 && d2.choices && d2.choices[0] && d2.choices[0].message ? d2.choices[0].message.content : "";
-        if (txt2 && txt2.trim().length > 15) return { ok: true, text: txt2.trim() };
-      }
-    } catch (e) {}
-
-    return { ok: false };
+  // فراخوانی یکپارچه از لایه‌ی مشترک هوش مصنوعی (ai.js)؛
+  // در صورت خطا، فراخواننده از پاسخ هوشمند داخلی استفاده می‌کند.
+  async function callLunarAI(promptText) {
+    const res = await window.OldmanAI.call({
+      prompt: promptText,
+      temperature: 0.82,
+      maxTokens: 4096,
+      title: "OLDMAN Lunar Compass"
+    });
+    return res.ok ? { ok: true, text: res.text } : { ok: false };
   }
 
   window.startInteractiveConsultation = async function() {
@@ -552,8 +500,7 @@ window.LunarCompassModule = (function() {
       "۲. دقیقاً تاریخ و بازه ساعتی پیشنهادی‌ات را به او بگو و توضیح بده چرا آن روز بهترین حالت ممکن است (و کدام روز نباید سراغش برود).\n" +
       "۳. بگو در روز شروع، انگشتر «" + catInfo.gemHint + "» را دستش کند و از او بپرس آیا با این زمان‌بندی موافق است تا در چرخه ثبتش کنیم؟";
 
-    const apiKey = window.getStore ? window.getStore("key", "") : "";
-    const res = await callLunarAI(apiKey, promptText);
+    const res = await callLunarAI(promptText);
 
     if (res.ok) {
       draftSession.aiAdvice = res.text;
@@ -588,8 +535,7 @@ window.LunarCompassModule = (function() {
       "پنجره‌های طلایی موجود در چارت: پنجره اول در " + fmt(win.starter.dt) + " (" + win.starter.slotLabel + ")، پنجره میانی در " + fmt(win.midPeak.dt) + "، و روز احتیاط در " + fmt(win.caution.dt) + ".\n" +
       "در ۳ جمله صمیمی و دقیق به شرط یا سوال جدید شهریار جواب بده و زمان‌بندی را متناسب با حرف او تنظیم کن.";
 
-    const apiKey = window.getStore ? window.getStore("key", "") : "";
-    const res = await callLunarAI(apiKey, promptText);
+    const res = await callLunarAI(promptText);
 
     if (res.ok) {
       draftSession.aiAdvice = res.text;
@@ -748,8 +694,7 @@ window.LunarCompassModule = (function() {
       "- یادداشت‌های شهریار: " + notesStr + "\n\n" +
       "در ۴ جمله صمیمی، عمیق و کاربردی به شهریار بگو در این روز از چرخه چطور عمل کند تا بهترین نتیجه را بگیرد.";
 
-    const apiKey = window.getStore ? window.getStore("key", "") : "";
-    const res = await callLunarAI(apiKey, promptText);
+    const res = await callLunarAI(promptText);
 
     if (res.ok) {
       outBox.innerHTML = "<b>🧙‍♂️ قطب‌نمای پیرمرد برای این تصمیم:</b><br/>" + res.text.replace(/\n/g, "<br/>");

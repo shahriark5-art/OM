@@ -479,96 +479,15 @@ window.GemTalismanModule = (function () {
     }
   };
 
-  function cleanPersian(rawText) {
-    const txt = String(rawText || "").trim();
-    if (!txt) return "";
-    const lines = txt.split(/\r?\n/);
-    const persianRegex = /[\u0600-\u06FF]/;
-    const firstIdx = lines.findIndex((l) => persianRegex.test(l));
-    if (firstIdx > 0 && !persianRegex.test(lines.slice(0, firstIdx).join("\n"))) {
-      return lines.slice(firstIdx).join("\n").trim();
-    }
-    return txt;
-  }
-
-  // اتصال یکپارچه به همان کلید و مدل فعال صفحه‌ی «پیرمرد» (Gemini 3.6 Flash / OpenRouter)
+  // فراخوانی یکپارچه از لایه‌ی مشترک هوش مصنوعی (ai.js)
   async function callGemAI(systemPrompt, userPrompt) {
-    const savedProv = localStorage.getItem("oldman_sage_provider_v1") || (window.getStore ? window.getStore("prov", "gemini") : "gemini");
-    const activeProv = savedProv === "openrouter" ? "openrouter" : "gemini";
-
-    const apiKey = activeProv === "openrouter"
-      ? (localStorage.getItem("oldman_sage_openrouter_key_v1") || "").trim()
-      : (
-          (localStorage.getItem("oldman_sage_gemini_key_v1") || "").trim() ||
-          (localStorage.getItem("oldman_sage_custom_api_key_v1") || "").trim() ||
-          (window.getStore ? window.getStore("key", "") : "").trim()
-        );
-
-    if (!apiKey) {
-      return { ok: false, error: "کلید هوش مصنوعی یافت نشد. لطفاً یک بار در صفحه‌ی «پیرمرد» (تنظیمات) کلید را ذخیره کن." };
-    }
-
-    try {
-      if (activeProv === "openrouter") {
-        const orModel = (localStorage.getItem("oldman_sage_openrouter_model_v1") || "openai/gpt-4o-mini").trim();
-        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + apiKey,
-            "HTTP-Referer": location.origin || "https://shahriark5-art.github.io",
-            "X-Title": "OLDMAN Gem Oracle"
-          },
-          body: JSON.stringify({
-            model: orModel,
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: userPrompt }
-            ],
-            temperature: 0.8,
-            max_tokens: 4096
-          })
-        });
-        if (!res.ok) {
-          const errT = await res.text().catch(() => "");
-          return { ok: false, error: `خطای OpenRouter (${res.status}): ${errT.slice(0, 140)}` };
-        }
-        const data = await res.json();
-        const txt = cleanPersian(data?.choices?.[0]?.message?.content || "");
-        if (!txt) return { ok: false, error: "پاسخ خالی از OpenRouter دریافت شد." };
-        return { ok: true, text: txt, source: "OpenRouter • " + orModel };
-      } else {
-        const gemModel = (localStorage.getItem("oldman_sage_gemini_model_v3") || "gemini-3.6-flash").trim().replace(/^models\//, "");
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ parts: [{ text: userPrompt }] }],
-            generationConfig: {
-              temperature: 0.8,
-              maxOutputTokens: 8192
-            }
-          })
-        });
-        if (!res.ok) {
-          const errT = await res.text().catch(() => "");
-          return { ok: false, error: `خطای Gemini (${gemModel} - ${res.status}): ${errT.slice(0, 160)}` };
-        }
-        const data = await res.json();
-        const rawOut = data?.candidates?.[0]?.content?.parts
-          ?.filter((p) => !p.thought)
-          ?.map((p) => p.text || "")
-          .join("\n")
-          .trim() || "";
-        const txt = cleanPersian(rawOut);
-        if (!txt) return { ok: false, error: "پاسخ خالی از Gemini دریافت شد." };
-        return { ok: true, text: txt, source: "Gemini • " + gemModel };
-      }
-    } catch (err) {
-      return { ok: false, error: err.message || "خطا در برقراری ارتباط با سرور هوش مصنوعی." };
-    }
+    return window.OldmanAI.call({
+      system: systemPrompt,
+      prompt: userPrompt,
+      temperature: 0.8,
+      maxTokens: 4096,
+      title: "OLDMAN Gem Oracle"
+    });
   }
 
   window.askGemAIOracle = async function (ev) {

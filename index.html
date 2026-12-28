@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#020617" />
-  <title>OLDMAN v1.7 | نسخه آیینی و کهکشانی - شهریار</title>
+  <title>OLDMAN v1.8 | نسخه آیینی و کهکشانی - شهریار</title>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-  <link rel="stylesheet" href="style.css?v=1.7" />
+  <link rel="stylesheet" href="style.css?v=1.8" />
   <style>
     .komax-fab-wrap {
       display: flex;
@@ -46,7 +46,7 @@
   <div class="cosmic-dust"></div>
   <div class="wrap">
     <header>
-      <div class="logo">OLDMAN v1.7</div>
+      <div class="logo">OLDMAN v1.8</div>
       <div class="meta">
         <span>کاربر: شهریار (Reflector 6/2)</span>
         <span id="clockDisplay">--:--</span>
@@ -190,8 +190,11 @@
   <div id="setModal" class="modal">
     <div class="m-box">
       <h3 style="color:#f5c56b;font-size:0.95rem">⚙️ تنظیمات هوش مصنوعی</h3>
-      <div class="f-grp"><label>موتور اول:</label><select id="provSel"><option value="gemini">Google Gemini API</option><option value="pollinations">ابری مستقیم</option></select></div>
-      <div class="f-grp"><label>کلید API:</label><input type="text" id="keyInp" /></div>
+      <div style="font-size:0.72rem;color:#94a3b8;margin-top:4px">این تنظیمات برای کل برنامه است: داشبورد، پیرمرد، رویا و Komax.</div>
+      <div class="f-grp"><label>موتور هوش مصنوعی:</label><select id="provSel" onchange="onAiProviderChanged()"><option value="gemini">Google Gemini API</option><option value="openrouter">OpenRouter API</option><option value="pollinations">Pollinations (ابری رایگان، بدون کلید)</option></select></div>
+      <div class="f-grp"><label>مدل Gemini:</label><input type="text" id="gemModelInp" placeholder="gemini-3.6-flash" /></div>
+      <div class="f-grp"><label>مدل OpenRouter:</label><input type="text" id="orModelInp" placeholder="openai/gpt-4o-mini" /></div>
+      <div class="f-grp"><label id="keyLbl">کلید API:</label><input type="password" id="keyInp" autocomplete="off" /></div>
       <button class="s-btn" onclick="saveSet()">ذخیره</button>
       <button class="close-btn" onclick="closeModal('setModal')">انصراف</button>
     </div>
@@ -213,11 +216,38 @@
       if (modal) modal.classList.remove("open");
     };
 
-    window.openSetModal = function() {
+    window.onAiProviderChanged = function() {
       const provSel = document.getElementById("provSel");
       const keyInp = document.getElementById("keyInp");
-      if (provSel && window.getStore) provSel.value = window.getStore("prov", "gemini");
-      if (keyInp && window.getStore) keyInp.value = window.getStore("key", "");
+      const keyLbl = document.getElementById("keyLbl");
+      if (!provSel || !keyInp || !window.OldmanAI) return;
+      const s = window.OldmanAI.getSettings();
+      if (provSel.value === "openrouter") {
+        keyInp.value = s.openRouterKey;
+        keyInp.disabled = false;
+        if (keyLbl) keyLbl.textContent = "کلید OpenRouter API:";
+      } else if (provSel.value === "pollinations") {
+        keyInp.value = "";
+        keyInp.disabled = true;
+        if (keyLbl) keyLbl.textContent = "کلید API: برای Pollinations لازم نیست";
+      } else {
+        keyInp.value = s.geminiKey;
+        keyInp.disabled = false;
+        if (keyLbl) keyLbl.textContent = "کلید Google Gemini API:";
+      }
+    };
+
+    window.openSetModal = function() {
+      if (window.OldmanAI) {
+        const s = window.OldmanAI.getSettings();
+        const provSel = document.getElementById("provSel");
+        const gemModelInp = document.getElementById("gemModelInp");
+        const orModelInp = document.getElementById("orModelInp");
+        if (provSel) provSel.value = s.provider;
+        if (gemModelInp) gemModelInp.value = s.geminiModel;
+        if (orModelInp) orModelInp.value = s.openRouterModel;
+        window.onAiProviderChanged();
+      }
       window.openModal('setModal');
     };
 
@@ -264,19 +294,20 @@
   </script>
 
   <!-- بارگذاری ماژول‌های ساختار کارت‌ها پیش از هسته -->
-  <script src="channels.js?v=1.7"></script>
-  <script src="fortune.js?v=1.7"></script>
+  <script src="channels.js?v=1.8"></script>
+  <script src="fortune.js?v=1.8"></script>
 
   <!-- کتابخانه نجومی دقیق برای محاسبه سیارات -->
   <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 
-  <!-- بارگذاری فایل‌های ماژولار نسخه 1.7 با ضد کش -->
-  <script src="core.js?v=1.7"></script>
-  <script src="gems.js?v=1.7"></script>
-  <script src="luck.js?v=1.7"></script>
-  <script src="lunar.js?v=1.7"></script>
-  <script src="weather.js?v=1.7"></script>
-  <script src="picology.js?v=1.7"></script>
+  <!-- بارگذاری فایل‌های ماژولار نسخه 1.8 با ضد کش -->
+  <script src="ai.js?v=1.8"></script>
+  <script src="core.js?v=1.8"></script>
+  <script src="gems.js?v=1.8"></script>
+  <script src="luck.js?v=1.8"></script>
+  <script src="lunar.js?v=1.8"></script>
+  <script src="weather.js?v=1.8"></script>
+  <script src="picology.js?v=1.8"></script>
   <script>
     const origRunApp = window.runApp;
     window.runApp = function(resetDeep) {

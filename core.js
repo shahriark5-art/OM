@@ -683,24 +683,6 @@ window.askOldmanAboutChannel = async function(ev, idx, chId, planetName, hoursLe
   const chObj = window.DB.find(c => c.id === chId);
   if (!chObj) return;
 
-  // خواندن تنظیمات مشترک با صفحه خلوتگاه پیرمرد (oracle.html)
-  const savedProv = localStorage.getItem("oldman_sage_provider_v1") || (window.getStore ? window.getStore("prov", "gemini") : "gemini");
-  const activeProv = savedProv === "openrouter" ? "openrouter" : "gemini";
-
-  const apiKey = activeProv === "openrouter"
-    ? (localStorage.getItem("oldman_sage_openrouter_key_v1") || "").trim()
-    : (
-        (localStorage.getItem("oldman_sage_gemini_key_v1") || "").trim() ||
-        (localStorage.getItem("oldman_sage_custom_api_key_v1") || "").trim() ||
-        (window.getStore ? window.getStore("key", "") : "").trim()
-      );
-
-  if (!apiKey) {
-    replyBox.style.display = "block";
-    replyBox.innerHTML = "<span style='color:#fca5a5'>⚠️ کلید هوش مصنوعی یافت نشد. لطفاً یک بار در صفحه «پیرمرد» (بخش تنظیمات) کلید را ذخیره کن.</span>";
-    return;
-  }
-
   replyBox.style.display = "block";
   replyBox.innerHTML = "🧙‍♂️ پیرمرد در حال تأمل روی این موج انرژی...";
   btn.disabled = true;
@@ -723,91 +705,23 @@ window.askOldmanAboutChannel = async function(ev, idx, chId, planetName, hoursLe
     `پرسش شهریار: پیرمرد، با این موج انرژی که الان در وجودم روشن شده دقیقاً چکار کنم تا بهترین بهره را ببرم؟`
   ].join("\n");
 
-  const cleanPersian = (rawText) => {
-    const txt = String(rawText || "").trim();
-    if (!txt) return "";
-    const lines = txt.split(/\r?\n/);
-    const persianRegex = /[\u0600-\u06FF]/;
-    const firstIdx = lines.findIndex(l => persianRegex.test(l));
-    if (firstIdx > 0 && !persianRegex.test(lines.slice(0, firstIdx).join("\n"))) {
-      return lines.slice(firstIdx).join("\n").trim();
-    }
-    return txt;
-  };
+  const aiRes = await window.OldmanAI.call({
+    system: systemPrompt,
+    prompt: userPrompt,
+    temperature: 0.8,
+    maxTokens: 4096,
+    title: "OLDMAN Active Channel"
+  });
 
-  try {
-    let aiText = "";
-    let usedLabel = "";
-
-    if (activeProv === "openrouter") {
-      const orModel = (localStorage.getItem("oldman_sage_openrouter_model_v1") || "openai/gpt-4o-mini").trim();
-      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + apiKey,
-          "HTTP-Referer": location.origin || "https://shahriark5-art.github.io",
-          "X-Title": "OLDMAN Active Channel"
-        },
-        body: JSON.stringify({
-          model: orModel,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt }
-          ],
-          temperature: 0.8,
-          max_tokens: 4096
-        })
-      });
-      if (!res.ok) {
-        const errT = await res.text().catch(() => "");
-        throw new Error(`خطای OpenRouter (${res.status}): ${errT.slice(0, 140)}`);
-      }
-      const data = await res.json();
-      aiText = cleanPersian(data?.choices?.[0]?.message?.content || "");
-      usedLabel = "OpenRouter • " + orModel;
-    } else {
-      const gemModel = (localStorage.getItem("oldman_sage_gemini_model_v3") || "gemini-3.6-flash").trim().replace(/^models\//, "");
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.8,
-            maxOutputTokens: 8192
-          }
-        })
-      });
-      if (!res.ok) {
-        const errT = await res.text().catch(() => "");
-        throw new Error(`خطای Gemini (${gemModel} - ${res.status}): ${errT.slice(0, 160)}`);
-      }
-      const data = await res.json();
-      const rawOut = data?.candidates?.[0]?.content?.parts
-        ?.filter(p => !p.thought)
-        ?.map(p => p.text || "")
-        .join("\n")
-        .trim() || "";
-      aiText = cleanPersian(rawOut);
-      usedLabel = "Gemini • " + gemModel;
-    }
-
-    if (!aiText) {
-      throw new Error("پاسخ خالی از هوش مصنوعی دریافت شد.");
-    }
-
+  if (aiRes.ok) {
     replyBox.innerHTML =
       `<b>🧙‍♂️ نسخه پیرمرد برای این کانال:</b><br/>` +
-      aiText.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>") +
-      `<div style="margin-top:6px;font-size:0.65rem;color:#94a3b8;text-align:left">${usedLabel}</div>`;
-  } catch (err) {
-    replyBox.innerHTML = `<span style="color:#fca5a5">⚠️ خطا در دریافت پاسخ از هوش مصنوعی:<br/>${err.message || "ارتباط برقرار نشد."}</span>`;
-  } finally {
-    btn.disabled = false;
+      window.OldmanAI.escapeHtml(aiRes.text).replace(/\n/g, "<br/>") +
+      `<div style="margin-top:6px;font-size:0.65rem;color:#94a3b8;text-align:left">${window.OldmanAI.escapeHtml(aiRes.source)}</div>`;
+  } else {
+    replyBox.innerHTML = `<span style="color:#fca5a5">⚠️ ${window.OldmanAI.escapeHtml(aiRes.error)}</span>`;
   }
+  btn.disabled = false;
 };
 
 function renderActiveChannelsSection(now, pls, act) {
@@ -1200,9 +1114,15 @@ window.runApp = function(resetDeep) {
 window.openModal = function(id) { document.getElementById(id).classList.add("open"); };
 window.closeModal = function(id) { document.getElementById(id).classList.remove("open"); };
 window.saveSet = function() {
-  const p = document.getElementById("provSel").value;
-  const k = document.getElementById("keyInp").value.trim();
-  window.setStore("prov", p);
-  if (k) window.setStore("key", k);
+  const provider = document.getElementById("provSel").value;
+  const key = document.getElementById("keyInp").value.trim();
+  const partial = {
+    provider: provider,
+    geminiModel: document.getElementById("gemModelInp").value.trim(),
+    openRouterModel: document.getElementById("orModelInp").value.trim()
+  };
+  if (provider === "openrouter") partial.openRouterKey = key;
+  else if (provider === "gemini") partial.geminiKey = key;
+  window.OldmanAI.saveSettings(partial);
   document.getElementById("setModal").classList.remove("open");
 };

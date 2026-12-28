@@ -418,7 +418,7 @@
       </div>
 
       <div class="actions-row">
-        <button id="interpretDreamBtn" type="button" class="btn-primary" onclick="interpretDreamDeeply()">🔮 تعبیر عمیق با Gemini</button>
+        <button id="interpretDreamBtn" type="button" class="btn-primary" onclick="interpretDreamDeeply()">🔮 تعبیر عمیق با هوش مصنوعی</button>
         <button id="saveDriveBtn" type="button" class="btn-cloud" onclick="saveDreamToDrive()">☁️ ذخیره در گوگل درایو</button>
         <button id="loadDriveBtn" type="button" class="btn-library" onclick="loadDreamsFromDrive()">📚 بازخوانی از درایو</button>
       </div>
@@ -467,10 +467,9 @@
     </div>
   </div>
 
-  <script src="core.js?v=1.7"></script>
+  <script src="ai.js?v=1.8"></script>
+  <script src="core.js?v=1.8"></script>
   <script>
-    const GEMINI_FALLBACK_MODELS = ["gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"];
-
     const DEFAULT_DRIVE_FOLDER_ID = "1_4qa4ImfxRJFcjbuzUNOVs8UNWu-R70n";
     const DEFAULT_DRIVE_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbx7t49G3f3aUqfeTk0QnA-FdblXaiQlAhYOyaXZ50WPkQLhsTsakXYe_0QCMo9MpfEJ/exec";
     const DEFAULT_DRIVE_ACCESS_TOKEN = "";
@@ -659,21 +658,6 @@
       if (msg) msg.textContent = "ذخیره شد ✓";
     }
 
-    function getGeminiKeyForDreams() {
-      try {
-        const oracleKey = (localStorage.getItem("oldman_sage_custom_api_key_v1") || "").trim();
-        if (oracleKey) return oracleKey;
-      } catch (e) {}
-      if (window.getStore) {
-        const k = window.getStore("key", "");
-        if (k && k.trim()) return k.trim();
-      }
-      if (window.EMBEDDED_GEMINI_KEY && window.EMBEDDED_GEMINI_KEY.trim()) {
-        return window.EMBEDDED_GEMINI_KEY.trim();
-      }
-      return "";
-    }
-
     function getSkyContextSummary() {
       try {
         if (typeof window.calcPlanets === "function") {
@@ -688,12 +672,7 @@
       return "چارت شبانه";
     }
 
-    async function callGeminiDeepInterpretation(dreamObj) {
-      const apiKey = getGeminiKeyForDreams();
-      if (!apiKey) {
-        throw new Error("کلید API گوگل یافت نشد. لطفاً در تنظیمات برنامه یا خلوتگاه پیرمرد کلید Gemini را وارد و ذخیره کن.");
-      }
-
+    async function callDeepInterpretation(dreamObj) {
       const skyCtx = getSkyContextSummary();
       const prompt = [
         "شما یک مفسر عمیق، ظریف و خردمند رویا هستید که با لحنی گرم، ادبی و تأمل‌برانگیز با شهریار سخن می‌گویید.",
@@ -712,40 +691,14 @@
         "۴. کلید بیداری و پرسش تأملی برای امروز"
       ].join("\n");
 
-      let lastError = null;
-      for (const modelName of GEMINI_FALLBACK_MODELS) {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.78,
-              maxOutputTokens: 1800
-            }
-          })
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const candidateText =
-            data?.candidates?.[0]?.content?.parts
-              ?.map(p => p.text || "")
-              .join("\n")
-              .trim() || "";
-          if (candidateText) return candidateText;
-          lastError = new Error(`پاسخ خالی از مدل ${modelName} دریافت شد.`);
-          continue;
-        }
-
-        const errText = await response.text().catch(() => "");
-        lastError = new Error(`خطا در ارتباط با Gemini (${modelName} - ${response.status}): ${errText.slice(0, 140)}`);
-        if (response.status !== 404 && response.status !== 400) {
-          throw lastError;
-        }
-      }
-      throw lastError || new Error("هیچ مدل فعالی از Gemini پاسخ نداد.");
+      const res = await window.OldmanAI.call({
+        prompt: prompt,
+        temperature: 0.78,
+        maxTokens: 4096,
+        title: "OLDMAN Dream Diary"
+      });
+      if (!res.ok) throw new Error(res.error);
+      return res.text;
     }
 
     async function interpretDreamDeeply() {
@@ -765,11 +718,11 @@
 
       if (btn) btn.disabled = true;
       if (box) box.classList.add("visible");
-      if (heading) heading.textContent = "🔮 در حال واکاوی لایه‌های رویا با Gemini...";
+      if (heading) heading.textContent = "🔮 در حال واکاوی لایه‌های رویا...";
       if (txtEl) txtEl.textContent = "کمی صبر کن؛ دفترچه در حال بافتن یک تعبیر عمیق و دقیق است...";
 
       try {
-        const result = await callGeminiDeepInterpretation({
+        const result = await callDeepInterpretation({
           title: title || "رویای بدون عنوان",
           mood: selectedMoodTag,
           symbols,

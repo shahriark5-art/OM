@@ -1041,6 +1041,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
   <script src="komax-db.js?v=2.0"></script>
+  <script src="ai.js?v=1.8"></script>
   <script>
     const KOMAX_NEXT_NUM_KEY = "oldman_komax_next_num_v1";
     const KOMAX_DRIVE_URL_KEY = "oldman_komax_drive_url_v1";
@@ -1740,18 +1741,6 @@
       }
     }
 
-    function cleanPersianOutput(rawText) {
-      const txt = String(rawText || "").trim();
-      if (!txt) return "";
-      const lines = txt.split(/\r?\n/);
-      const persianRegex = /[\u0600-\u06FF]/;
-      const firstIdx = lines.findIndex(l => persianRegex.test(l));
-      if (firstIdx > 0 && !persianRegex.test(lines.slice(0, firstIdx).join("\n"))) {
-        return lines.slice(firstIdx).join("\n").trim();
-      }
-      return txt;
-    }
-
     async function askKomaxCompanion() {
       if (!activeJourney) return;
       const qBox = document.getElementById("aiGuideInput");
@@ -1763,19 +1752,9 @@
         return;
       }
 
-      const savedProv = localStorage.getItem("oldman_sage_provider_v1") || localStorage.getItem("oldman_prov") || "gemini";
-      const activeProv = savedProv === "openrouter" ? "openrouter" : "gemini";
-      const apiKey = activeProv === "openrouter"
-        ? (localStorage.getItem("oldman_sage_openrouter_key_v1") || "").trim()
-        : (
-            (localStorage.getItem("oldman_sage_gemini_key_v1") || "").trim() ||
-            (localStorage.getItem("oldman_sage_custom_api_key_v1") || "").trim() ||
-            (localStorage.getItem("oldman_key") || "").trim()
-          );
-
-      if (!apiKey) {
+      if (!window.OldmanAI.hasKey()) {
         errBox.style.display = "block";
-        errBox.textContent = "⚠️ کلید هوش مصنوعی یافت نشد. یک بار در صفحه‌ی «پیرمرد» کلید را ذخیره کن.";
+        errBox.textContent = "⚠️ کلید هوش مصنوعی یافت نشد. یک بار در تنظیمات داشبورد یا صفحه‌ی «پیرمرد» کلید را ذخیره کن.";
         return;
       }
 
@@ -1806,54 +1785,16 @@
       ].join("\n");
 
       try {
-        let aiText = "";
-        let usedLabel = "";
-
-        if (activeProv === "openrouter") {
-          const orModel = (localStorage.getItem("oldman_sage_openrouter_model_v1") || "openai/gpt-4o-mini").trim();
-          const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": "Bearer " + apiKey,
-              "HTTP-Referer": location.origin || "https://shahriark5-art.github.io",
-              "X-Title": "OLDMAN Komax Guide"
-            },
-            body: JSON.stringify({
-              model: orModel,
-              messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
-              temperature: 0.82,
-              max_tokens: 4096
-            })
-          });
-          if (!res.ok) throw new Error(`OpenRouter (${res.status})`);
-          const data = await res.json();
-          aiText = cleanPersianOutput(data?.choices?.[0]?.message?.content || "");
-          usedLabel = "OpenRouter • " + orModel;
-        } else {
-          const gemModel = (localStorage.getItem("oldman_sage_gemini_model_v3") || "gemini-3.6-flash").trim().replace(/^models\//, "");
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [{ parts: [{ text: userPrompt }] }],
-              generationConfig: { temperature: 0.82, maxOutputTokens: 8192 }
-            })
-          });
-          if (!res.ok) throw new Error(`Gemini (${gemModel} - ${res.status})`);
-          const data = await res.json();
-          const rawOut = data?.candidates?.[0]?.content?.parts
-            ?.filter(p => !p.thought)
-            ?.map(p => p.text || "")
-            .join("\n")
-            .trim() || "";
-          aiText = cleanPersianOutput(rawOut);
-          usedLabel = "Gemini • " + gemModel;
-        }
-
-        if (!aiText) throw new Error("پاسخ خالی دریافت شد.");
+        const aiRes = await window.OldmanAI.call({
+          system: systemPrompt,
+          prompt: userPrompt,
+          temperature: 0.82,
+          maxTokens: 4096,
+          title: "OLDMAN Komax Guide"
+        });
+        if (!aiRes.ok) throw new Error(aiRes.error);
+        const aiText = aiRes.text;
+        const usedLabel = aiRes.source;
 
         activeJourney.aiChats = activeJourney.aiChats || [];
         activeJourney.aiChats.unshift({

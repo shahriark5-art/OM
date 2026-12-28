@@ -415,13 +415,14 @@
       <div id="threadsContainer"></div>
 
       <details class="ai-engine-box">
-        <summary style="cursor:pointer;font-weight:700;color:#cbd5e1">⚙️ تنظیمات موتور هوش مصنوعی (Google Gemini / OpenRouter)</summary>
+        <summary style="cursor:pointer;font-weight:700;color:#cbd5e1">⚙️ تنظیمات موتور هوش مصنوعی (مشترک با کل برنامه)</summary>
         <div class="engine-grid">
           <div>
             <label style="display:block;margin-bottom:4px">موتور هوش مصنوعی:</label>
             <select id="oracleProviderSel" class="engine-input" onchange="onProviderChanged()">
               <option value="gemini">Google Gemini API</option>
               <option value="openrouter">OpenRouter API</option>
+              <option value="pollinations">Pollinations (ابری رایگان، بدون کلید)</option>
             </select>
           </div>
           <div>
@@ -447,32 +448,13 @@
     </div>
   </div>
 
-  <script src="core.js?v=1.7"></script>
+  <script src="ai.js?v=1.8"></script>
+  <script src="core.js?v=1.8"></script>
   <script>
     const ORACLE_HISTORY_KEY = "oldman_sage_threads_v1";
-    const ORACLE_PROVIDER_KEY = "oldman_sage_provider_v1";
-    const ORACLE_OR_MODEL_KEY = "oldman_sage_openrouter_model_v1";
-    const ORACLE_GEMINI_MODEL_KEY = "oldman_sage_gemini_model_v3";
-    const ORACLE_GEMINI_KEY = "oldman_sage_gemini_key_v1";
-    const ORACLE_OR_KEY = "oldman_sage_openrouter_key_v1";
-
-    const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
 
     let threadsList = [];
     let activeThreadFilter = "all";
-
-    function isNonTextOnlyModel(modelName) {
-      const lower = String(modelName || "").toLowerCase();
-      return (
-        lower.includes("-tts") ||
-        lower.includes("tts-") ||
-        lower.includes("audio") ||
-        lower.includes("imagen") ||
-        lower.includes("veo") ||
-        lower.includes("live") ||
-        lower.includes("embedding")
-      );
-    }
 
     function showBanner(msg) {
       const el = document.getElementById("oracleStatusBanner");
@@ -486,40 +468,27 @@
       el.textContent = msg;
     }
 
-    function cleanPersianSageOutput(rawText) {
-      const txt = String(rawText || "").trim();
-      if (!txt) return "";
-      const lines = txt.split(/\r?\n/);
-      const persianRegex = /[\u0600-\u06FF]/;
-      const firstPersianIdx = lines.findIndex(line => persianRegex.test(line));
-      if (firstPersianIdx > 0) {
-        const prefixLines = lines.slice(0, firstPersianIdx).join("\n").trim();
-        if (!persianRegex.test(prefixLines)) {
-          return lines.slice(firstPersianIdx).join("\n").trim();
-        }
+    function updateEnginePill() {
+      const pill = document.getElementById("oraclePulsePill");
+      if (pill && window.OldmanAI) {
+        pill.textContent = "✨ موتور فعال: " + window.OldmanAI.describe();
       }
-      return txt;
-    }
-
-    function getStoredKeyForProvider(prov) {
-      if (prov === "openrouter") {
-        return (localStorage.getItem(ORACLE_OR_KEY) || "").trim();
-      }
-      const gKey = (localStorage.getItem(ORACLE_GEMINI_KEY) || "").trim();
-      const legacyKey = (localStorage.getItem("oldman_sage_custom_api_key_v1") || "").trim();
-      const storeKey = (window.getStore ? window.getStore("key", "") : "").trim();
-      return gKey || legacyKey || storeKey || "";
     }
 
     function onProviderChanged() {
       const prov = document.getElementById("oracleProviderSel")?.value || "gemini";
       const keyInp = document.getElementById("oracleApiKeyInp");
       const lbl = document.getElementById("oracleKeyLabel");
-      if (lbl) {
-        lbl.textContent = prov === "openrouter" ? "کلید OpenRouter API (sk-or-...):" : "کلید Google Gemini API:";
-      }
-      if (keyInp) {
-        keyInp.value = getStoredKeyForProvider(prov);
+      const s = window.OldmanAI.getSettings();
+      if (prov === "openrouter") {
+        if (lbl) lbl.textContent = "کلید OpenRouter API (sk-or-...):";
+        if (keyInp) { keyInp.value = s.openRouterKey; keyInp.disabled = false; }
+      } else if (prov === "pollinations") {
+        if (lbl) lbl.textContent = "کلید API: برای Pollinations لازم نیست";
+        if (keyInp) { keyInp.value = ""; keyInp.disabled = true; }
+      } else {
+        if (lbl) lbl.textContent = "کلید Google Gemini API:";
+        if (keyInp) { keyInp.value = s.geminiKey; keyInp.disabled = false; }
       }
     }
 
@@ -548,18 +517,11 @@
       const provSel = document.getElementById("oracleProviderSel");
       const orModelInp = document.getElementById("openRouterModelInp");
       const gemModelInp = document.getElementById("geminiCustomModelInp");
-
-      const savedProv = localStorage.getItem(ORACLE_PROVIDER_KEY) || (window.getStore ? window.getStore("prov", "gemini") : "gemini");
-      if (provSel) provSel.value = savedProv === "openrouter" ? "openrouter" : "gemini";
-      if (orModelInp) orModelInp.value = localStorage.getItem(ORACLE_OR_MODEL_KEY) || "openai/gpt-4o-mini";
-
-      const savedGemModel = (localStorage.getItem(ORACLE_GEMINI_MODEL_KEY) || DEFAULT_GEMINI_MODEL).trim();
-      const activeGemModel = (!savedGemModel || isNonTextOnlyModel(savedGemModel)) ? DEFAULT_GEMINI_MODEL : savedGemModel;
-      if (gemModelInp) gemModelInp.value = activeGemModel;
-
-      const pill = document.getElementById("oraclePulsePill");
-      if (pill) pill.textContent = "✨ مدل فعال: " + activeGemModel;
-
+      const settings = window.OldmanAI.getSettings();
+      if (provSel) provSel.value = settings.provider;
+      if (orModelInp) orModelInp.value = settings.openRouterModel;
+      if (gemModelInp) gemModelInp.value = settings.geminiModel;
+      updateEnginePill();
       onProviderChanged();
       renderStarterPrompts();
       renderThreads();
@@ -567,67 +529,34 @@
 
     function saveOracleEngineSettings() {
       const prov = document.getElementById("oracleProviderSel")?.value || "gemini";
-      const model = (document.getElementById("openRouterModelInp")?.value || "").trim() || "openai/gpt-4o-mini";
-      const gemModel = (document.getElementById("geminiCustomModelInp")?.value || "").trim().replace(/^models\//, "") || DEFAULT_GEMINI_MODEL;
       const key = (document.getElementById("oracleApiKeyInp")?.value || "").trim();
-
-      localStorage.setItem(ORACLE_PROVIDER_KEY, prov);
-      localStorage.setItem(ORACLE_OR_MODEL_KEY, model);
-      localStorage.setItem(ORACLE_GEMINI_MODEL_KEY, gemModel);
-
-      if (key) {
-        if (prov === "openrouter") {
-          localStorage.setItem(ORACLE_OR_KEY, key);
-        } else {
-          localStorage.setItem(ORACLE_GEMINI_KEY, key);
-          localStorage.setItem("oldman_sage_custom_api_key_v1", key);
-          if (window.setStore) window.setStore("key", key);
-        }
-      }
-      if (window.setStore) window.setStore("prov", prov);
-
-      const pill = document.getElementById("oraclePulsePill");
-      if (pill) pill.textContent = "✨ مدل فعال: " + gemModel;
-
+      const partial = {
+        provider: prov,
+        openRouterModel: (document.getElementById("openRouterModelInp")?.value || "").trim(),
+        geminiModel: (document.getElementById("geminiCustomModelInp")?.value || "").trim()
+      };
+      if (prov === "openrouter") partial.openRouterKey = key;
+      else if (prov === "gemini") partial.geminiKey = key;
+      window.OldmanAI.saveSettings(partial);
+      updateEnginePill();
       const msg = document.getElementById("oracleEngineSavedMsg");
       if (msg) msg.textContent = "ذخیره شد ✓";
       showBanner("");
     }
 
-    async function fetchTextGenerateModelsList(apiKey) {
-      const url = "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey);
-      const res = await fetch(url);
-      if (!res.ok) {
-        const errT = await res.text().catch(() => "");
-        throw new Error("Error (" + res.status + "): " + errT.slice(0, 160));
-      }
-      const data = await res.json();
-      const models = Array.isArray(data.models) ? data.models : [];
-      return models
-        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
-        .map(m => (m.name || "").replace(/^models\//, ""))
-        .filter(name => Boolean(name) && !isNonTextOnlyModel(name));
-    }
-
     async function listAvailableGeminiModels() {
-      const inputKey = (document.getElementById("oracleApiKeyInp")?.value || "").trim();
-      const gKey = inputKey || getStoredKeyForProvider("gemini");
       const box = document.getElementById("geminiModelsOutput");
       if (!box) return;
       box.style.display = "block";
-      if (!gKey) {
-        box.textContent = "ابتدا کلید Gemini را در کادر بالا وارد کن.";
+      box.textContent = "در حال دریافت لیست مدل‌های فعال از گوگل...";
+      const res = await window.OldmanAI.listGeminiModels();
+      if (!res.ok) {
+        box.textContent = res.error;
         return;
       }
-      box.textContent = "در حال دریافت لیست مدل‌های فعال از گوگل...";
-      try {
-        const textModels = await fetchTextGenerateModelsList(gKey);
-        box.textContent = textModels.length > 0
-          ? "Available models:\n• " + textModels.join("\n• ")
-          : "No active text models found.";
-      } catch (e) {
-        box.textContent = e.message;
-      }
+      box.textContent = res.models.length > 0
+        ? "Available models:\n• " + res.models.join("\n• ")
+        : "No active text models found.";
     }
 
     function collectHiddenSkyAssumptions() {
@@ -682,77 +611,6 @@
       ].join("\n");
     }
 
-    async function callGeminiRealAI(apiKey, customModel, systemPrompt, userPrompt) {
-      const modelName = (customModel || "").trim().replace(/^models\//, "") || DEFAULT_GEMINI_MODEL;
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.82,
-            maxOutputTokens: 8192
-          }
-        })
-      });
-
-      if (!res.ok) {
-        const errTxt = await res.text().catch(() => "");
-        throw new Error(`Gemini (${modelName} - ${res.status}):\n${errTxt.slice(0, 260)}`);
-      }
-
-      const data = await res.json();
-      const rawOut =
-        data?.candidates?.[0]?.content?.parts
-          ?.filter(p => !p.thought)
-          ?.map(p => p.text || "")
-          .join("\n")
-          .trim() || "";
-      const cleaned = cleanPersianSageOutput(rawOut);
-      if (!cleaned) {
-        throw new Error(`پاسخ خالی از مدل ${modelName} دریافت شد.`);
-      }
-      return { text: cleaned, usedModel: "Gemini • " + modelName };
-    }
-
-    async function callOpenRouterRealAI(apiKey, modelName, systemPrompt, userPrompt) {
-      const m = (modelName || "openai/gpt-4o-mini").trim();
-      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + apiKey,
-          "HTTP-Referer": location.origin || "https://shahriark5-art.github.io",
-          "X-Title": "OLDMAN Sanctuary"
-        },
-        body: JSON.stringify({
-          model: m,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt }
-          ],
-          temperature: 0.82,
-          max_tokens: 4096
-        })
-      });
-
-      if (!res.ok) {
-        const errTxt = await res.text().catch(() => "");
-        throw new Error(`OpenRouter (${res.status}):\n${errTxt.slice(0, 260)}`);
-      }
-
-      const data = await res.json();
-      const rawOut = data?.choices?.[0]?.message?.content?.trim() || "";
-      const cleaned = cleanPersianSageOutput(rawOut);
-      if (!cleaned) {
-        throw new Error("پاسخ خالی از OpenRouter دریافت شد.");
-      }
-      return { text: cleaned, usedModel: "OpenRouter • " + m };
-    }
-
     async function askOldmanDeep(overrideQuestion, parentContext) {
       const qBox = document.getElementById("oracleQuestionBox");
       const question = (typeof overrideQuestion === "string" ? overrideQuestion : (qBox?.value || "")).trim();
@@ -761,17 +619,8 @@
         return;
       }
 
-      const prov = document.getElementById("oracleProviderSel")?.value || localStorage.getItem(ORACLE_PROVIDER_KEY) || "gemini";
-      const activeProv = prov === "openrouter" ? "openrouter" : "gemini";
-      const inputKey = (document.getElementById("oracleApiKeyInp")?.value || "").trim();
-      const apiKey = inputKey || getStoredKeyForProvider(activeProv);
-
-      if (!apiKey) {
-        showBanner(
-          activeProv === "openrouter"
-            ? "کلید OpenRouter وارد نشده است. در بخش تنظیمات کلید را وارد و ذخیره کن."
-            : "کلید Gemini وارد نشده است. در بخش تنظیمات کلید را وارد و ذخیره کن."
-        );
+      if (!window.OldmanAI.hasKey()) {
+        showBanner("کلید موتور انتخاب‌شده ذخیره نشده است. در بخش تنظیمات پایین صفحه کلید را وارد و ذخیره کن.");
         return;
       }
 
@@ -796,9 +645,15 @@
       const fullUserPrompt = `${hiddenContextNote}\n\nپرسش شهریار:\n${question}`;
 
       try {
-        const result = activeProv === "openrouter"
-          ? await callOpenRouterRealAI(apiKey, document.getElementById("openRouterModelInp")?.value, systemPrompt, fullUserPrompt)
-          : await callGeminiRealAI(apiKey, document.getElementById("geminiCustomModelInp")?.value, systemPrompt, fullUserPrompt);
+        const aiRes = await window.OldmanAI.call({
+          system: systemPrompt,
+          prompt: fullUserPrompt,
+          temperature: 0.82,
+          maxTokens: 8192,
+          title: "OLDMAN Sanctuary"
+        });
+        if (!aiRes.ok) throw new Error(aiRes.error);
+        const result = { text: aiRes.text, usedModel: aiRes.source };
 
         const item = {
           id: "t_" + Date.now(),
