@@ -570,7 +570,7 @@ window.GemTalismanModule = (function () {
     if (!container || !pls || pls.length === 0) return;
 
     const drawerEl = document.getElementById("gemDrawerBox");
-    const wasOpen = drawerEl ? drawerEl.classList.contains("open") : false;
+    const wasOpen = true; // داخل پنل حبابی، جزئیات نگین از همان اول باز است
 
     const ranked = rankGemsForMoment(now, pls, act, lk, currentIntent);
     const top = ranked.primary.gem;
@@ -583,13 +583,13 @@ window.GemTalismanModule = (function () {
 
     container.innerHTML =
       '<div class="gem-bar-card" style="border-color:' + top.color + ';box-shadow:0 8px 26px ' + top.glow + '">' +
-        '<div class="gem-compact-row" onclick="window.toggleGemDrawer()">' +
+        '<div class="gem-compact-row">' +
           '<div class="gem-orb-badge" style="background:radial-gradient(circle at 30% 30%, #fff, ' + top.color + ' 65%, #020617)">' + top.icon + '</div>' +
           '<div class="gem-main-info">' +
             '<div class="gem-top-label"><span>💍 نگین منتخب ' + ranked.dayInfo.name + '</span><span>• هم‌فرکانسی ' + ranked.matchPct + '%</span></div>' +
             '<div class="gem-selected-title" style="color:' + top.color + '">' + top.name + '</div>' +
           '</div>' +
-          '<span id="gemExpandPill" class="gem-expand-pill">' + (wasOpen ? "بستن ▴" : "کالبدشکافی ▾") + '</span>' +
+          '' +
         '</div>' +
 
         '<div id="gemDrawerBox" class="gem-drawer' + (wasOpen ? " open" : "") + '">' +
