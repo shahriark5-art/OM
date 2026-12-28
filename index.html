@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#020617" />
   <title>OLDMAN v2.0 | نسخه آیینی و کهکشانی - شهریار</title>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-  <link rel="stylesheet" href="style.css?v=2.1" />
+  <link rel="stylesheet" href="style.css?v=2.2" />
   <style>
     .komax-fab-wrap {
       display: flex;
@@ -203,6 +203,10 @@
     <div id="envMount"></div>
       </section>
 
+      <section class="sheet-panel" data-panel="condition">
+    <div id="conditionMount"></div>
+      </section>
+
       <section class="sheet-panel" data-panel="picology">
     <!-- جایگاه ماژول پیکولوژی -->
     <div id="picologyMount"></div>
@@ -343,7 +347,8 @@
   <script src="weather.js?v=1.8"></script>
   <script src="picology.js?v=1.8.1"></script>
   <script src="env.js?v=2.1"></script>
-  <script src="bubbles.js?v=2.1"></script>
+  <script src="condition.js?v=2.2"></script>
+  <script src="bubbles.js?v=2.2"></script>
   <script>
     const origRunApp = window.runApp;
     window.runApp = function(resetDeep) {
@@ -374,6 +379,9 @@
       }
       if (window.EnvModule) {
         window.EnvModule.render();
+      }
+      if (window.ConditionModule) {
+        window.ConditionModule.render();
       }
       if (window.BubbleHome) {
         window.BubbleHome.update();

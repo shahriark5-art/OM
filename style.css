@@ -454,3 +454,23 @@ body.sheet-open { overflow: hidden; }
 .env-entry { font-size: 0.76rem; color: #cbd5e1; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 14px; padding: 9px 12px; margin-bottom: 7px; line-height: 1.8; }
 .env-entry-note { color: #94a3b8; font-size: 0.72rem; }
 .env-entry-date { float: left; color: #64748b; font-size: 0.64rem; }
+
+/* هشدار شرطی‌سازی مراکز باز */
+.b-condition { width: min(80px, 22vw); height: min(80px, 22vw); left: 34%; top: 79%; background: radial-gradient(circle at 35% 28%, rgba(244,114,182,0.4), rgba(34,8,24,0.94) 72%); border-color: rgba(244,114,182,0.65); animation-delay: 1s; }
+.cond-wrap { text-align: right; }
+.cond-trap { font-size: 0.78rem; color: #fbcfe8; background: rgba(244,114,182,0.12); border: 1px solid rgba(244,114,182,0.4); border-radius: 14px; padding: 10px 13px; line-height: 1.9; margin: 8px 0 4px; }
+.cond-card { background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 13px 14px; margin-top: 11px; }
+.cond-card.borrowed { border-color: rgba(245,197,107,0.65); background: linear-gradient(160deg, rgba(245,197,107,0.1), rgba(255,255,255,0.03)); box-shadow: 0 0 20px rgba(245,197,107,0.16); }
+.cond-head { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #f1f5f9; }
+.cond-icon { font-size: 1.15rem; }
+.cond-badge { font-size: 0.62rem; font-weight: 900; color: #fde68a; background: rgba(245,197,107,0.16); border: 1px solid rgba(245,197,107,0.45); padding: 3px 9px; border-radius: 999px; }
+.cond-badge.dim { color: #94a3b8; background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.14); }
+.cond-done { margin-right: auto; color: #4ade80; font-weight: 900; }
+.cond-q { font-size: 0.92rem; font-weight: 900; color: #fde68a; line-height: 1.9; margin-top: 7px; }
+.cond-hint { font-size: 0.74rem; color: #94a3b8; line-height: 1.85; margin-top: 2px; }
+.cond-actions { display: flex; gap: 7px; margin-top: 11px; }
+.cond-btn { flex: 1; font-family: inherit; font-size: 0.7rem; font-weight: 900; padding: 10px 4px; border-radius: 13px; cursor: pointer; border: 1px solid; transition: all 0.2s ease; }
+.cond-btn:active { transform: scale(0.96); }
+.cond-btn.mine { color: #bbf7d0; background: rgba(74,222,128,0.13); border-color: rgba(74,222,128,0.5); }
+.cond-btn.cond { color: #fbcfe8; background: rgba(244,114,182,0.13); border-color: rgba(244,114,182,0.5); }
+.cond-btn.unsure { color: #cbd5e1; background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.2); }
