@@ -222,7 +222,7 @@
       <h3 style="color:#f5c56b;font-size:0.95rem">⚙️ تنظیمات هوش مصنوعی</h3>
       <div style="font-size:0.72rem;color:#94a3b8;margin-top:4px">این تنظیمات برای کل برنامه است: داشبورد، پیرمرد، رویا و Komax.</div>
       <div class="f-grp"><label>موتور هوش مصنوعی:</label><select id="provSel" onchange="onAiProviderChanged()"><option value="gemini">Google Gemini API</option><option value="openrouter">OpenRouter API</option><option value="pollinations">Pollinations (ابری رایگان، بدون کلید)</option></select></div>
-      <div class="f-grp"><label>مدل Gemini:</label><input type="text" id="gemModelInp" placeholder="gemini-3.6-flash" /></div>
+      <div class="f-grp"><label>مدل Gemini:</label><input type="text" id="gemModelInp" placeholder="gemini-3.5-flash-lite" /></div>
       <div class="f-grp"><label>مدل OpenRouter:</label><input type="text" id="orModelInp" placeholder="openai/gpt-4o-mini" /></div>
       <div class="f-grp"><label id="keyLbl">کلید API:</label><input type="password" id="keyInp" autocomplete="off" /></div>
       <button class="s-btn" onclick="saveSet()">ذخیره</button>
@@ -331,7 +331,7 @@
   <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 
   <!-- بارگذاری فایل‌های ماژولار نسخه 1.8 با ضد کش -->
-  <script src="ai.js?v=1.8"></script>
+  <script src="ai.js?v=2.0.1"></script>
   <script src="core.js?v=1.9"></script>
   <script src="gems.js?v=2.0.1"></script>
   <script src="luck.js?v=2.0"></script>

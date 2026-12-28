@@ -19,7 +19,7 @@ window.OldmanAI = (function () {
 
   const DEFAULTS = {
     provider: "gemini",
-    geminiModel: "gemini-3.6-flash",
+    geminiModel: "gemini-3.5-flash-lite",
     openRouterModel: "openai/gpt-4o-mini",
     pollinationsModel: "openai"
   };
@@ -52,13 +52,19 @@ window.OldmanAI = (function () {
     return v || fallback;
   }
 
+  // مدل‌های کند و کم‌سقف رایگان که به‌صورت خودکار به Flash-Lite سریع مهاجرت می‌کنند
+  const SLOW_GEMINI_MODELS = ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3-flash", "gemini-2.5-flash", "gemini-2.5-pro"];
+  function fastGeminiModel(model) {
+    return SLOW_GEMINI_MODELS.includes(model) ? DEFAULTS.geminiModel : model;
+  }
+
   function getSettings() {
     const embeddedKey = (typeof window !== "undefined" && window.EMBEDDED_GEMINI_KEY)
       ? String(window.EMBEDDED_GEMINI_KEY).trim()
       : "";
     return {
       provider: normalizeProvider(lsGet(KEYS.provider) || lsGet(KEYS.legacyProvider) || DEFAULTS.provider),
-      geminiModel: cleanModelName(lsGet(KEYS.geminiModel), DEFAULTS.geminiModel),
+      geminiModel: fastGeminiModel(cleanModelName(lsGet(KEYS.geminiModel), DEFAULTS.geminiModel)),
       openRouterModel: cleanModelName(lsGet(KEYS.openRouterModel), DEFAULTS.openRouterModel),
       pollinationsModel: DEFAULTS.pollinationsModel,
       geminiKey: lsGet(KEYS.geminiKey) || lsGet(KEYS.legacyGeminiKey) || lsGet(KEYS.legacyKey) || embeddedKey,
