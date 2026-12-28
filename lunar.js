@@ -9,6 +9,7 @@ window.LunarCompassModule = (function() {
   // وضعیت پیش‌نمایش و گفتگوی تعاملی با پیرمرد قبل از ثبت تصمیم
   let draftSession = null;
   const inputCache = {};
+  window.__lunarInputCache = inputCache;
   const aiOutCache = {};
   function captureInputs() {
     document.querySelectorAll("#lunarTrackerMount input[type='text']").forEach(inp => {
@@ -104,11 +105,14 @@ window.LunarCompassModule = (function() {
       }
       .lunar-stack-form { display: flex; flex-direction: column; gap: 8px; margin-top: 7px; }
       .lunar-inp-full {
-        width: 100%; box-sizing: border-box; padding: 10px 12px;
-        border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(15, 23, 42, 0.95); color: #fff;
-        font-family: inherit; font-size: 0.79rem; line-height: 1.6;
+        width: 100%; box-sizing: border-box; padding: 12px;
+        border-radius: 10px; border: 1.5px solid rgba(245, 197, 107, 0.55);
+        background: #0b1226 !important; color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important; caret-color: #f5c56b;
+        font-family: inherit; font-size: 16px; line-height: 1.6;
+        text-align: right; direction: rtl; opacity: 1 !important;
       }
+      .lunar-inp-full::placeholder { color: #94a3b8 !important; -webkit-text-fill-color: #94a3b8 !important; }
       .lunar-inp-full:focus { outline: none; border-color: #f5c56b; }
       .lunar-btn-gold {
         width: 100%; box-sizing: border-box; padding: 10px 12px;
@@ -511,7 +515,7 @@ window.LunarCompassModule = (function() {
     };
 
     isBusy = true;
-    render();
+    forceNextRender = true; render();
 
     const stStr = fmt(win.starter.dt) + " (" + win.starter.slotLabel + " - شاخص " + win.starter.score + "%)";
     const mdStr = fmt(win.midPeak.dt) + " (" + win.midPeak.slotLabel + " - شاخص " + win.midPeak.score + "%)";
@@ -543,7 +547,7 @@ window.LunarCompassModule = (function() {
     }
 
     isBusy = false;
-    render();
+    forceNextRender = true; render();
   };
 
   window.sendDraftFollowUp = async function() {
@@ -556,7 +560,7 @@ window.LunarCompassModule = (function() {
     const prevAdvice = draftSession.aiAdvice;
     draftSession.aiAdvice = "🧙‍♂️ پیرمرد در حال بررسی شرط جدید تو با تقویم آسمان...";
     isBusy = true;
-    render();
+    forceNextRender = true; render();
 
     const win = draftSession.win;
     const fmt = dt => dt.toLocaleDateString("fa-IR", { weekday: "long", month: "short", day: "numeric" });
@@ -577,7 +581,7 @@ window.LunarCompassModule = (function() {
     }
 
     isBusy = false;
-    render();
+    forceNextRender = true; render();
   };
 
   window.confirmAndSaveDraftDecision = function() {
@@ -598,19 +602,19 @@ window.LunarCompassModule = (function() {
     draftSession = null;
     activeTab = "active";
     openCardId = newId;
-    render();
+    forceNextRender = true; render();
   };
 
   window.changeDraftCategory = function(cat) {
     if (!draftSession || !CATEGORIES[cat]) return;
     draftSession.cat = cat;
     draftSession.win = scanDecisionWindows({ title: draftSession.title, cat, start: Date.now() });
-    render();
+    forceNextRender = true; render();
   };
 
   window.cancelDraftSession = function() {
     draftSession = null;
-    render();
+    forceNextRender = true; render();
   };
 
   window.askLunarSynthesis = async function(ev, cardId) {
@@ -651,12 +655,12 @@ window.LunarCompassModule = (function() {
   window.switchLunarTab = function(tabName) {
     activeTab = tabName;
     openCardId = null;
-    render();
+    forceNextRender = true; render();
   };
 
   window.toggleCardAccordion = function(cardId) {
     openCardId = (openCardId === cardId ? null : cardId);
-    render();
+    forceNextRender = true; render();
   };
 
   window.recordDailyPulse = function(ev, cardId, mood) {
@@ -672,7 +676,7 @@ window.LunarCompassModule = (function() {
     else dec.pulses.push({ day: elapsedDays, mood, moonGate: (window.OLDMAN_STATE && window.OLDMAN_STATE.pls[2]) ? window.OLDMAN_STATE.pls[2].gate : null, ts: Date.now() });
 
     saveDecisions(list);
-    render();
+    forceNextRender = true; render();
   };
 
   window.completeLunarDecision = function(ev, cardId, outcomeText) {
@@ -686,7 +690,7 @@ window.LunarCompassModule = (function() {
     saveDecisions(list);
     activeTab = "archived";
     openCardId = null;
-    render();
+    forceNextRender = true; render();
   };
 
   window.restoreLunarDecision = function(ev, cardId) {
@@ -698,7 +702,7 @@ window.LunarCompassModule = (function() {
     saveDecisions(list);
     activeTab = "active";
     openCardId = cardId;
-    render();
+    forceNextRender = true; render();
   };
 
   window.removeProLunarDecision = function(ev, cardId) {
@@ -708,7 +712,7 @@ window.LunarCompassModule = (function() {
       list = list.filter(x => x.id !== cardId);
       saveDecisions(list);
       if (openCardId === cardId) openCardId = null;
-      render();
+      forceNextRender = true; render();
     }
   };
 
@@ -731,7 +735,7 @@ window.LunarCompassModule = (function() {
       text: inp.value.trim()
     });
     saveDecisions(list);
-    render();
+    forceNextRender = true; render();
   };
 
   window.askLunarAI = async function(ev, cardId) {
@@ -797,9 +801,14 @@ window.LunarCompassModule = (function() {
     );
   }
 
+  let forceNextRender = false;
   function render() {
     const mount = document.getElementById("lunarTrackerMount");
     if (!mount) return;
+    const ae = document.activeElement;
+    const typing = ae && ae.tagName === "INPUT" && ae.type === "text" && mount.contains(ae);
+    if (typing && !forceNextRender) { captureInputs(); return; }
+    forceNextRender = false;
     captureInputs();
 
     const allList = getDecisions();
@@ -1043,7 +1052,7 @@ window.LunarCompassModule = (function() {
           '<div class="lunar-add-box">' +
             '<div style="font-size:0.74rem;color:#fde68a;font-weight:800">🧙‍♂️ به پیرمرد بگو چه تصمیمی در سر داری تا بهترین روز شروع را برایت حساب کند:</div>' +
             '<div class="lunar-stack-form">' +
-              '<input type="text" id="proDecisionTitleInp" class="lunar-inp-full" placeholder="مثلاً: می‌خوام وزنم رو کم کنم، یا می‌خوام ماشین بخرم..." value="' + (draftSession ? draftSession.title : "") + '" />' +
+              '<input type="text" id="proDecisionTitleInp" class="lunar-inp-full" autocomplete="off" oninput="window.__lunarInputCache && (window.__lunarInputCache[this.id]=this.value)" placeholder="مثلاً: می‌خوام وزنم رو کم کنم، یا می‌خوام ماشین بخرم..." value="' + (draftSession ? draftSession.title : "") + '" />' +
               '<input type="hidden" id="proDecisionCatSel" value="auto" />' +
               '<button class="lunar-btn-gold" ' + (isBusy ? "disabled" : "") + ' onclick="window.startInteractiveConsultation()">' +
                 (isBusy ? "🔮 پیرمرد در حال اسکن ۲۸ روز آینده..." : "🧙‍♂️ مشورت با پیرمرد و محاسبه بهترین روز") +
