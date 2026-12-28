@@ -889,13 +889,14 @@ function computeAuraShift(act) {
 
   const hasSacral = centers.has("sacral");
   const hasThroat = centers.has("throat");
-  const hasMotorToThroat = act.some(x => x.ch.c.includes("throat") && (x.ch.c.includes("solar") || x.ch.c.includes("heart") || x.ch.c.includes("sacral") || x.ch.c.includes("root")));
+  const motors = ["solar", "heart", "sacral", "root"];
+  const motorToThroat = act.some(x => x.ch.c.includes("throat") && x.ch.c.some(c => motors.includes(c)));
 
-  if (hasSacral && hasThroat) {
+  if (hasSacral && motorToThroat) {
     return {
       icon: "⚡🗣️",
       title: "تغییر موقت هاله: فاز منیفستینگ-ژنراتور (MG)",
-      desc: "هم موتور ساکرال روشن است و هم مرکز گلو؛ سرعت عمل، استقامت کاری و قدرت به ثمر رساندن کارها در اوج است."
+      desc: "موتور ساکرال روشن است و مستقیم به گلو وصل شده؛ سرعت عمل، استقامت کاری و قدرت به ثمر رساندن کارها در اوج است."
     };
   }
   if (hasSacral) {
@@ -905,17 +906,19 @@ function computeAuraShift(act) {
       desc: "مرکز ساکرال شما موقتاً شارژ شده؛ زمان عالی برای کارهای اجرایی، پیگیری پروژه‌ها و فعالیت فیزیکی."
     };
   }
-  if (hasMotorToThroat || hasThroat) {
+  if (motorToThroat) {
     return {
       icon: "🗣️",
-      title: "تغییر موقت هاله: فاز منیفستور / بیانگر",
-      desc: "مرکز گلو فعال است؛ کلامت نفوذ بالایی دارد و برای گفتگو، مذاکره و آغازگری در جمع عالی است."
+      title: "تغییر موقت هاله: فاز منیفستور (بیانگر)",
+      desc: "یک موتور مستقیم به گلو وصل شده؛ کلامت نفوذ بالایی دارد و برای گفتگو، مذاکره و آغازگری در جمع عالی است."
     };
   }
   return {
     icon: "👁️",
     title: "تغییر موقت هاله: فاز پروژکتور (دیدِ عمیق و هدایتگر)",
-    desc: "مراکز آگاهی و شهود روشن شده‌اند؛ بهترین زمان برای تحلیل، برنامه‌ریزی، مشاوره و دیدن تصویر بزرگ‌تر."
+    desc: hasThroat
+      ? "گلو روشن است اما موتوری به آن وصل نیست؛ قدرتت در دیدن، راهنمایی و بیان خرد است، نه هل دادن کارها."
+      : "مراکز آگاهی و شهود روشن شده‌اند؛ بهترین زمان برای تحلیل، برنامه‌ریزی، مشاوره و دیدن تصویر بزرگ‌تر."
   };
 }
 
@@ -941,9 +944,12 @@ function findNextNearMissChannel(now) {
   return null;
 }
 
-window.toggleChannelDrawer = function(idx) {
+window.toggleChannelDrawer = function(idx, chId) {
   const dr = document.getElementById("ch-drawer-" + idx);
-  if (dr) dr.classList.toggle("open");
+  if (dr) {
+    dr.classList.toggle("open");
+    if (chId) window.__chUiState.open[chId] = dr.classList.contains("open");
+  }
 };
 
 window.askOldmanAboutChannel = async function(ev, idx, chId, planetName, hoursLeftStr) {
@@ -986,6 +992,9 @@ window.askOldmanAboutChannel = async function(ev, idx, chId, planetName, hoursLe
   });
 
   if (aiRes.ok) {
+    window.__chUiState.replies[chId] =
+      `<b>🧙‍♂️ نسخه پیرمرد برای این کانال:</b><br/>` +
+      window.OldmanAI.escapeHtml(aiRes.text).replace(/\n/g, "<br/>");
     replyBox.innerHTML =
       `<b>🧙‍♂️ نسخه پیرمرد برای این کانال:</b><br/>` +
       window.OldmanAI.escapeHtml(aiRes.text).replace(/\n/g, "<br/>") +
@@ -994,6 +1003,118 @@ window.askOldmanAboutChannel = async function(ev, idx, chId, planetName, hoursLe
     replyBox.innerHTML = `<span style="color:#fca5a5">⚠️ ${window.OldmanAI.escapeHtml(aiRes.error)}</span>`;
   }
   btn.disabled = false;
+};
+
+
+// ===== ابزار دقیق کانال‌ها: مدت واقعی، رویدادهای شروع/پایان، دفتر حس =====
+window.__chUiState = window.__chUiState || { open: {}, replies: {} };
+window.__chCache = window.__chCache || {};
+
+function planetsAtFast(dt) {
+  window.__inSpeedProbe = true;
+  try { return window.calcPlanets(dt); }
+  finally { window.__inSpeedProbe = false; }
+}
+function activeIdsAt(dt) {
+  return new Set(window.collectActiveChannels(planetsAtFast(dt)).map(x => x.ch.id));
+}
+// پایان واقعی کانال: اسکن رو به جلو تا لحظه‌ی خاموش شدن (با کش ۱۰ دقیقه‌ای)
+window.channelEndInfo = function (now, chId) {
+  const cache = window.__chCache;
+  const key = "end-" + chId;
+  if (cache[key] && now - cache[key].at < 10 * 60000) return cache[key].val;
+  let endH = null;
+  let prevH = 0;
+  const steps = [];
+  for (let h = 1; h <= 72; h += 1) steps.push(h);
+  for (let h = 78; h <= 24 * 45; h += 6) steps.push(h);
+  for (const h of steps) {
+    const ids = activeIdsAt(new Date(now.getTime() + h * 3600000));
+    if (!ids.has(chId)) { endH = h; break; }
+    prevH = h;
+  }
+  // پالایش دودویی بین prevH و endH تا دقت ~۵ دقیقه
+  if (endH !== null && endH - prevH > 0.2) {
+    let lo = prevH, hi = endH;
+    for (let k = 0; k < 5; k++) {
+      const mid = (lo + hi) / 2;
+      const ids = activeIdsAt(new Date(now.getTime() + mid * 3600000));
+      if (ids.has(chId)) lo = mid; else hi = mid;
+    }
+    endH = hi;
+  }
+  const val = endH === null ? { hours: null, label: "بیش از ۴۵ روز" } : { hours: endH, label: window.fmtH(endH) };
+  cache[key] = { at: now.getTime(), val };
+  return val;
+};
+// رویدادهای واقعی شروع/پایان کانال‌ها در بازه‌ی آینده (کش ۱۵ دقیقه‌ای)
+window.channelEvents = function (now, horizonH) {
+  const cache = window.__chCache;
+  const key = "events-" + horizonH;
+  if (cache[key] && now - cache[key].at < 15 * 60000) return cache[key].val;
+  const stepH = horizonH <= 72 ? 0.5 : 1;
+  let prev = activeIdsAt(now);
+  const events = [];
+  for (let h = stepH; h <= horizonH; h += stepH) {
+    const dt = new Date(now.getTime() + h * 3600000);
+    const cur = activeIdsAt(dt);
+    cur.forEach(id => { if (!prev.has(id)) events.push({ h, dt, id, type: "start" }); });
+    prev.forEach(id => { if (!cur.has(id)) events.push({ h, dt, id, type: "end" }); });
+    prev = cur;
+  }
+  events.sort((a, b) => a.h - b.h);
+  cache[key] = { at: now.getTime(), val: events };
+  return events;
+};
+// مرتب‌سازی بر اساس قدرت: قفل ماه، بعد تولد+ترانزیت، بعد صرفاً ترانزیتی
+window.sortActiveChannels = function (act) {
+  const rank = x => x.isMoonLock ? 0 : (x.ch.transitOnly ? 2 : 1);
+  return act.slice().sort((a, b) =>
+    rank(a) - rank(b) ||
+    ((b.ch.lb || 10) * (b.p ? b.p.wt : 1)) - ((a.ch.lb || 10) * (a.p ? a.p.wt : 1))
+  );
+};
+// دفتر حس کانال‌ها
+window.logChannelFeeling = function (ev, chId, feeling) {
+  if (ev) ev.stopPropagation();
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("oldman_channel_log_v1") || "[]"); } catch (e) {}
+  const st = window.OLDMAN_STATE || {};
+  list.push({
+    ts: Date.now(), chId, feeling,
+    moonGate: st.pls && st.pls[2] ? st.pls[2].gate : null,
+    luck: st.lk ? st.lk.total : null
+  });
+  try { localStorage.setItem("oldman_channel_log_v1", JSON.stringify(list.slice(-400))); } catch (e) {}
+  window.__chUiState.open[chId] = true;
+  if (window.runApp) window.runApp(false);
+};
+window.channelLogStats = function () {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("oldman_channel_log_v1") || "[]"); } catch (e) {}
+  const by = {};
+  list.forEach(e => {
+    if (!by[e.chId]) by[e.chId] = { chId: e.chId, charged: 0, drained: 0, neutral: 0 };
+    by[e.chId][e.feeling] = (by[e.chId][e.feeling] || 0) + 1;
+  });
+  return { list, stats: Object.values(by) };
+};
+window.askOldmanChannelPattern = async function (ev) {
+  if (ev) ev.stopPropagation();
+  const out = document.getElementById("chPatternOut");
+  if (!out || !window.OldmanAI) return;
+  const { list, stats } = window.channelLogStats();
+  if (list.length < 5) { out.textContent = "هنوز داده کم است؛ چند حس دیگر ثبت کن."; return; }
+  out.textContent = "پیرمرد دارد الگوی موج‌هایت را می‌خواند…";
+  const nameOf = id => (window.DB.find(c => c.id === id) || {}).name || id;
+  const lines = stats.map(s => nameOf(s.chId) + ": شارژ " + s.charged + "، تخلیه " + s.drained + "، خنثی " + s.neutral).join("\n");
+  const res = await window.OldmanAI.call({
+    system: "تو «پیرمرد» هستی؛ راهنمای گرم و حکیم شهریار، رفلکتور ۶/۲. فارسی روان و صمیمی بنویس، بدون اصطلاحات خشک فنی و بدون قضاوت.",
+    prompt: "ثبت حس شهریار هنگام روشن بودن هر کانال:\n" + lines +
+      "\n\nبگو: ۱) کدام موج‌ها واقعاً او را شارژ می‌کنند و چطور از آن‌ها بهره ببرد؟ ۲) کدام موج‌ها تخلیه‌اش می‌کنند و آن وقت‌ها چه کند؟ ۳) یک الگوی شخصی مهم که از این داده‌ها می‌بینی. کوتاه و عملی.",
+    temperature: 0.85, maxTokens: 1400, title: "OLDMAN Channel Pattern"
+  });
+  out.textContent = res.ok ? res.text : ("خطا: " + res.error);
 };
 
 function renderActiveChannelsSection(now, pls, act) {
@@ -1010,6 +1131,8 @@ function renderActiveChannelsSection(now, pls, act) {
       '</div>' +
     '</div>';
 
+  act = window.sortActiveChannels(act);
+  window.__sortedAct = act;
   if (act.length > 0) {
     act.forEach((x, idx) => {
       const pObj = x.p || { n: "تولد", s: "✦", gate: x.ch.g2, line: 1, h: 24, pctLeft: 100, isMoon: false };
@@ -1019,13 +1142,19 @@ function renderActiveChannelsSection(now, pls, act) {
       const c1Name = (window.CENTER_NAMES[x.ch.c[0]] && window.CENTER_NAMES[x.ch.c[0]].name) || x.ch.c[0];
       const c2Name = (window.CENTER_NAMES[x.ch.c[1]] && window.CENTER_NAMES[x.ch.c[1]].name) || x.ch.c[1];
       const pVibe = window.PLANET_VIBES[pObj.n] || "انرژی کیهانی فعال";
-      const timeRemainingStr = window.fmtH(pObj.h);
+      const endInfo = window.channelEndInfo(now, x.ch.id);
+      const timeRemainingStr = endInfo.label;
+      const isOpen = Boolean(window.__chUiState.open[x.ch.id]);
+      const savedReply = window.__chUiState.replies[x.ch.id] || "";
 
       html +=
-        '<div class="ch-card-adv' + (isMoon ? " moon-ch" : "") + '" onclick="toggleChannelDrawer(' + idx + ')">' +
+        '<div class="ch-card-adv' + (isMoon ? " moon-ch" : "") + '" onclick="toggleChannelDrawer(' + idx + ', \'' + x.ch.id + '\')">' +
           '<div class="ch-top">' +
             '<span>' + (isMoon ? "🌙 " : "⚡ ") + x.ch.name + '</span>' +
-            '<span class="exp" style="color:' + (isUrgent ? "#fca5a5" : "#fde68a") + '">' + (isUrgent ? "⏳ رو به اتمام: " : "فعال تا ") + timeRemainingStr + '</span>' +
+            '<span class="exp" style="color:' + (isUrgent ? "#fca5a5" : "#fde68a") + '">' +
+              (isMoon && pls[2] ? "🌙 قفل ماه تا " + window.fmtH(pls[2].h) + " • کانال تا " + timeRemainingStr
+                                : (isUrgent ? "⏳ رو به اتمام: " : "فعال تا ") + timeRemainingStr) +
+            '</span>' +
           '</div>' +
           '<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;color:#cbd5e1">' +
             '<span>توسط <b>' + pObj.n + ' (' + pObj.s + ')</b> در دروازه ' + pObj.gate + '.' + pObj.line + '</span>' +
@@ -1034,7 +1163,7 @@ function renderActiveChannelsSection(now, pls, act) {
           '<div class="ch-fuel-bg" title="شارژ باقی‌مانده حضور سیاره در این دروازه">' +
             '<div class="ch-fuel-fill" style="width:' + pObj.pctLeft + '%;background:' + fuelColor + '"></div>' +
           '</div>' +
-          '<div id="ch-drawer-' + idx + '" class="ch-drawer">' +
+          '<div id="ch-drawer-' + idx + '" class="ch-drawer' + (isOpen ? " open" : "") + '">' +
             '<div class="ch-tag-row">' +
               '<span class="ch-mini-badge">🔗 پیوند: ' + c1Name + ' ⬅️ ' + c2Name + '</span>' +
               '<span class="ch-mini-badge">🪐 شارژ دروازه: ' + pObj.pctLeft + '%</span>' +
@@ -1045,7 +1174,12 @@ function renderActiveChannelsSection(now, pls, act) {
               '<div class="ch-gift"><b>✨ هدیه و اوج:</b><br/>' + (x.ch.gift || x.ch.doT) + '</div>' +
             '</div>' +
             '<button id="ch-ask-btn-' + idx + '" class="ch-ask-btn" onclick="askOldmanAboutChannel(event, ' + idx + ', \'' + x.ch.id + '\', \'' + pObj.n + '\', \'' + timeRemainingStr + '\')">🧙‍♂️ از پیرمرد بپرس با این انرژی چکار کنم؟</button>' +
-            '<div id="ch-ai-reply-' + idx + '" class="ch-ai-reply" onclick="event.stopPropagation()"></div>' +
+            '<div class="ch-feel-row"><span>حس بدنت با این موج:</span>' +
+              '<button type="button" class="ch-feel-btn" onclick="logChannelFeeling(event, \'' + x.ch.id + '\', \'charged\')">✨ شارژ</button>' +
+              '<button type="button" class="ch-feel-btn" onclick="logChannelFeeling(event, \'' + x.ch.id + '\', \'neutral\')">〰️ خنثی</button>' +
+              '<button type="button" class="ch-feel-btn" onclick="logChannelFeeling(event, \'' + x.ch.id + '\', \'drained\')">🪫 تخلیه</button>' +
+            '</div>' +
+            '<div id="ch-ai-reply-' + idx + '" class="ch-ai-reply" onclick="event.stopPropagation()">' + savedReply + '</div>' +
           '</div>' +
         '</div>';
     });
@@ -1061,17 +1195,34 @@ function renderActiveChannelsSection(now, pls, act) {
       '</div>';
   }
 
-  const near = findNextNearMissChannel(now);
-  if (near) {
-    const lockClock = near.dt.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
-    html +=
-      '<div class="near-miss-box">' +
-        '<div style="display:flex;justify-content:space-between;font-weight:800;color:#38bdf8;margin-bottom:3px">' +
-          '<span>📡 رادار موج بعدی: در آستانه قفل شدن</span>' +
-          '<span>ساعت ' + lockClock + ' (' + window.fmtH(near.hoursUntil) + ')</span>' +
-        '</div>' +
-        '<div>ماه به زودی وارد دروازه <b>' + near.gateReached + '</b> می‌شود و <b>«' + near.ch.name + '»</b> را روشن خواهد کرد.</div>' +
-      '</div>';
+  const upcoming = window.channelEvents(now, 48).slice(0, 3);
+  if (upcoming.length) {
+    html += '<div class="near-miss-box"><div style="font-weight:800;color:#38bdf8;margin-bottom:5px">📡 رادار موج‌ها؛ ۴۸ ساعت آینده</div>';
+    upcoming.forEach(ev => {
+      const chObj = window.DB.find(c => c.id === ev.id) || { name: ev.id };
+      const clock = ev.dt.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+      const day = ev.dt.toLocaleDateString("fa-IR", { weekday: "short" });
+      html += '<div style="font-size:0.76rem;line-height:2">' +
+        (ev.type === "start" ? "🟢 روشن شدن " : "🔴 خاموش شدن ") +
+        "<b>«" + chObj.name + "»</b> — " + day + " ساعت " + clock + " (" + window.fmtH(ev.h) + ")</div>";
+    });
+    html += "</div>";
+  }
+
+  const logStats = window.channelLogStats();
+  if (logStats.list.length > 0) {
+    const nameOf = id => (window.DB.find(c => c.id === id) || {}).name || id;
+    html += '<div class="near-miss-box" style="border-color:rgba(245,197,107,0.4)">' +
+      '<div style="font-weight:800;color:#fde68a;margin-bottom:5px">📓 دفتر حس موج‌ها (' + logStats.list.length + ' ثبت)</div>';
+    logStats.stats.slice(0, 6).forEach(st => {
+      html += '<div style="font-size:0.74rem;line-height:2">' + nameOf(st.chId) +
+        " — ✨" + st.charged + " 〰️" + st.neutral + " 🪫" + st.drained + "</div>";
+    });
+    if (logStats.list.length >= 5) {
+      html += '<button type="button" class="ch-ask-btn" onclick="askOldmanChannelPattern(event)">🧙‍♂️ پیرمرد، الگوی موج‌هایم را بخوان</button>' +
+        '<div id="chPatternOut" class="ch-ai-reply"></div>';
+    }
+    html += "</div>";
   }
 
   box.innerHTML = html;
@@ -1080,39 +1231,20 @@ function renderActiveChannelsSection(now, pls, act) {
 function renderUpcoming5Days(now) {
   const box = document.getElementById("upcomingListBox");
   if (!box) return;
-  box.innerHTML = "";
-  const seen = new Set();
-  const events = [];
-
-  for (let h = 1; h <= 120; h += 2) {
-    const dt = new Date(now.getTime() + h * 3600000);
-    const pls = window.calcPlanets(dt);
-    const moon = pls[2];
-    window.DB.forEach(ch => {
-      if (moon.gate === ch.g2 || moon.gate === ch.g1) {
-        const key = ch.id + "-" + Math.floor(h / 18);
-        if (!seen.has(key)) {
-          seen.add(key);
-          events.push({ h, dt, ch, p: moon });
-        }
-      }
-    });
-  }
-
-  if (events.length === 0) {
-    box.innerHTML = '<div style="color:#94a3b8;font-size:0.78rem;text-align:center;padding:8px">در ۵ روز آینده قفل جدیدی توسط ماه رصد نشد.</div>';
+  const starts = window.channelEvents(now, 120).filter(ev => ev.type === "start").slice(0, 8);
+  if (starts.length === 0) {
+    box.innerHTML = '<div style="color:#94a3b8;font-size:0.78rem;text-align:center;padding:8px">در ۵ روز آینده کانال تازه‌ای روشن نمی‌شود.</div>';
     return;
   }
-
-  events.slice(0, 8).forEach(ev => {
+  box.innerHTML = starts.map(ev => {
+    const chObj = window.DB.find(c => c.id === ev.id) || { name: ev.id, fc: "" };
     const dayStr = ev.dt.toLocaleDateString("fa-IR", { weekday: "long", month: "short", day: "numeric" });
     const timeStr = ev.dt.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
-    box.innerHTML +=
-      '<div class="up-item">' +
-        '<div class="up-top"><span>🌙 ' + ev.ch.name + '</span><span class="up-badge">' + window.fmtH(ev.h) + '</span></div>' +
-        '<div class="up-time">📅 ' + dayStr + ' ساعت ' + timeStr + ' — ' + ev.ch.fc + '</div>' +
-      '</div>';
-  });
+    return '<div class="up-item">' +
+      '<div class="up-top"><span>🟢 ' + chObj.name + '</span><span class="up-badge">' + window.fmtH(ev.h) + '</span></div>' +
+      '<div class="up-time">📅 ' + dayStr + ' ساعت ' + timeStr + ' — ' + chObj.fc + '</div>' +
+    '</div>';
+  }).join("");
 }
 
 window.addLunarDecision = function() {

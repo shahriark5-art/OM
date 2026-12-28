@@ -301,7 +301,15 @@ window.BubbleHome = (function () {
     setLive("bodygraph", centers.size + " مرکز روشن");
 
     const moonLock = (act || []).some(x => x.isMoonLock);
-    setLive("channels", (act ? act.length : 0) + " کانال فعال" + (moonLock ? " • قفل ماه 🌙" : ""));
+    const sorted = window.__sortedAct || act || [];
+    const top = sorted[0];
+    if (top) {
+      const shortName = top.ch.name.replace(/^کانال [۰-۹\-]+ \((.+)\)$/, "$1");
+      const endInfo = window.channelEndInfo ? window.channelEndInfo(new Date(), top.ch.id) : null;
+      setLive("channels", (moonLock ? "🌙 " : "") + shortName + (endInfo ? " • تا " + endInfo.label.replace(" دیگر", "") : ""));
+    } else {
+      setLive("channels", "میدان باز 🌕");
+    }
     emphasize("channels", moonLock, "bubble-pulse");
 
     const peak = document.getElementById("goldenHourChip");
