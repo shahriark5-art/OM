@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#020617" />
-  <title>OLDMAN v1.9 | نسخه آیینی و کهکشانی - شهریار</title>
+  <title>OLDMAN v2.0 | نسخه آیینی و کهکشانی - شهریار</title>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-  <link rel="stylesheet" href="style.css?v=1.9" />
+  <link rel="stylesheet" href="style.css?v=2.0" />
   <style>
     .komax-fab-wrap {
       display: flex;
@@ -45,17 +45,31 @@
 <body>
   <div class="cosmic-dust"></div>
   <div class="wrap">
-    <header>
-      <div class="logo">OLDMAN v1.9</div>
-      <div class="meta">
-        <span>کاربر: شهریار (Reflector 6/2)</span>
+    <header class="mini-head">
+      <div class="logo">OLDMAN <span class="logo-ver">v2.0</span></div>
+      <div class="mini-head-meta">
+        <span>شهریار • رفلکتور ۶/۲</span>
         <span id="clockDisplay">--:--</span>
+        <button type="button" class="head-icon-btn" aria-label="بروزرسانی" onclick="runApp(true)">🔄</button>
       </div>
     </header>
 
+    <!-- آسمان حباب‌ها: صفحه‌ی اصلی -->
+    <main id="bubbleSky" class="bubble-sky" aria-label="بخش‌های برنامه"></main>
+
+    <!-- پنل کشویی بخش‌ها -->
+    <div id="sheetBackdrop" class="sheet-backdrop" onclick="window.BubbleHome && window.BubbleHome.close()"></div>
+    <div id="bubbleSheet" class="bubble-sheet" role="dialog" aria-modal="true">
+      <div id="sheetHandle" class="sheet-handle" title="بکش پایین تا بسته شود"><span></span></div>
+      <button type="button" class="sheet-close" aria-label="بستن" onclick="window.BubbleHome && window.BubbleHome.close()">✕ بستن</button>
+      <div id="sheetBody" class="sheet-body">
+
+      <section class="sheet-panel" data-panel="gems">
     <!-- نوار جواهرنشان و مشاور ۱۴ انگشتر نقره -->
     <div id="gemTalismanMount"></div>
+      </section>
 
+      <section class="sheet-panel" data-panel="luck">
     <!-- آمپر شانس کهکشانی — نسخه‌ی دوم -->
     <div id="luckCardBox" class="luck-card">
       <div class="luck-head">
@@ -114,6 +128,9 @@
       </div>
     </div>
 
+      </section>
+
+      <section class="sheet-panel" data-panel="bodygraph">
     <div class="banner">تطبیق چارت تولد شما ✨ چارت لحظه‌ای زمین</div>
 
     <!-- بادی‌گراف حرفه‌ای -->
@@ -154,11 +171,20 @@
 
     <div id="timerBar" class="timer">⏱️ در حال محاسبه...</div>
 
+      </section>
+
+      <section class="sheet-panel" data-panel="channels">
     <!-- جایگاه ماژول کانال‌های فعال -->
     <div id="activeChannelsMount"></div>
 
+      </section>
+
+      <section class="sheet-panel" data-panel="weather">
     <!-- جایگاه ماژول رادار آب‌وهوا و فالگیر -->
     <div id="weatherFortuneMount"></div>
+      </section>
+
+      <section class="sheet-panel" data-panel="channels-extra" hidden>
 
     <!-- تقویم آینده -->
     <div id="upcomingChannelsSection" class="card"><div class="c-head"><span class="c-title">📅 تقویم ۵ روز آینده</span></div><div id="upcomingListBox" class="upcoming-scroll"></div></div>
@@ -166,29 +192,22 @@
     <!-- راهنمای اقدام -->
     <div class="card"><div class="c-head"><span class="c-title">🚦 راهنمای اقدام</span></div><div class="row"><span class="do-t">🟢 عالی برای: </span><span id="doTxt"></span></div><div class="row"><span class="dont-t">🔴 پرهیز از: </span><span id="dontTxt"></span></div></div>
 
+      </section>
+
+      <section class="sheet-panel" data-panel="lunar">
     <!-- جایگاه ماژول قطب‌نمای ۲۸ روزه -->
     <div id="lunarTrackerMount"></div>
+      </section>
 
-    <!-- جایگاه ماژول پیکولوژی در انتهای برنامه -->
+      <section class="sheet-panel" data-panel="picology">
+    <!-- جایگاه ماژول پیکولوژی -->
     <div id="picologyMount"></div>
+      </section>
 
-    <!-- کلید دایره‌ای ورود به دنیای Komax در پایین صفحه -->
-    <div class="komax-fab-wrap">
-      <button type="button" class="komax-circle-btn" onclick="location.href='komax.html'">
-        <span style="font-size:1.15rem">✦</span>
-        <span>Komax</span>
-      </button>
+      </div>
+      <nav id="sheetDock" class="sheet-dock" aria-label="جابه‌جایی بین بخش‌ها"></nav>
     </div>
   </div>
-
-  <nav class="b-nav">
-    <button class="n-btn act" onclick="runApp(true)"><span>🔄</span><span>بروزرسانی</span></button>
-    <button class="n-btn" onclick="location.href='oracle.html'"><span>🧙‍♂️</span><span>پیرمرد</span></button>
-    <button class="n-btn" onclick="location.href='dreams.html'"><span>🌙</span><span>رویاها</span></button>
-    <button class="n-btn" onclick="scrollToId('lunarTrackerMount')"><span>🌕</span><span>قطب‌نما</span></button>
-    <button class="n-btn" onclick="location.href='sky.html'"><span>🔭</span><span>تلسکوپ</span></button>
-    <button class="n-btn" onclick="openSetModal()"><span>⚙️</span><span>تنظیمات</span></button>
-  </nav>
 
   <div id="luckInspectModal" class="modal">
     <div class="m-box">
@@ -314,11 +333,12 @@
   <!-- بارگذاری فایل‌های ماژولار نسخه 1.8 با ضد کش -->
   <script src="ai.js?v=1.8"></script>
   <script src="core.js?v=1.9"></script>
-  <script src="gems.js?v=1.9"></script>
-  <script src="luck.js?v=1.9"></script>
+  <script src="gems.js?v=2.0"></script>
+  <script src="luck.js?v=2.0"></script>
   <script src="lunar.js?v=1.9"></script>
   <script src="weather.js?v=1.8"></script>
   <script src="picology.js?v=1.8.1"></script>
+  <script src="bubbles.js?v=2.0"></script>
   <script>
     const origRunApp = window.runApp;
     window.runApp = function(resetDeep) {
@@ -346,6 +366,9 @@
       }
       if (window.PicologyModule) {
         window.PicologyModule.render(Boolean(resetDeep));
+      }
+      if (window.BubbleHome) {
+        window.BubbleHome.update();
       }
     };
 

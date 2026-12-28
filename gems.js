@@ -574,6 +574,7 @@ window.GemTalismanModule = (function () {
 
     const ranked = rankGemsForMoment(now, pls, act, lk, currentIntent);
     const top = ranked.primary.gem;
+    window.__gemPrimary = { short: top.short, color: top.color, icon: top.icon, finger: top.finger };
     const sec = ranked.secondary.gem;
     const avd = ranked.avoid;
     const reasonText = ranked.primary.reasons.length > 0

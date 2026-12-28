@@ -2,7 +2,7 @@
 // MODULE: COLLAPSIBLE GALACTIC LUCK GAUGE & 5 PRO INSIGHTS (luck.js)
 // =========================================================================
 window.GalacticLuckModule = (function() {
-  let isExpanded = false;
+  let isExpanded = true;
   let lastSnapshot = null;
 
   (function injectLuckStyles() {

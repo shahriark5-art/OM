@@ -1,0 +1,343 @@
+// =========================================================================
+// MODULE: BUBBLE HOME (bubbles.js)
+// صفحه‌ی اصلی حبابی: هر بخش یک حباب زنده است؛ لمس حباب پنل کشویی همان
+// بخش را از پایین باز می‌کند و داک پایین پنل امکان جابه‌جایی مستقیم
+// بین بخش‌ها را می‌دهد. پیرمرد در مرکز آسمان حضور دارد.
+// =========================================================================
+window.BubbleHome = (function () {
+  const PANELS = [
+    { id: "luck", icon: "🧭", label: "آمپر شانس", cls: "b-luck" },
+    { id: "gems", icon: "💎", label: "نگین امروز", cls: "b-gems" },
+    { id: "bodygraph", icon: "🪐", label: "بادی‌گراف", cls: "b-body" },
+    { id: "channels", icon: "🔗", label: "کانال‌ها", cls: "b-channels" },
+    { id: "weather", icon: "🌦️", label: "رادار موج", cls: "b-weather" },
+    { id: "lunar", icon: "🌕", label: "قطب‌نما", cls: "b-lunar" },
+    { id: "picology", icon: "🖼️", label: "پیکولوژی", cls: "b-picology" }
+  ];
+  const LINKS = [
+    { id: "oracle", icon: "🧙‍♂️", label: "پیرمرد", href: "oracle.html" },
+    { id: "dreams", icon: "🌙", label: "رویاها", href: "dreams.html" },
+    { id: "sky", icon: "🔭", label: "تلسکوپ", href: "sky.html" },
+    { id: "komax", icon: "✦", label: "Komax", href: "komax.html" },
+    { id: "settings", icon: "⚙️", label: "تنظیمات", action: "settings" }
+  ];
+
+  let openPanelId = null;
+
+  // ---------- پیرمرد: تصویر برداری اختصاصی ----------
+  function oldmanSvg() {
+    return `
+    <svg class="oldman-svg" viewBox="0 0 220 240" role="img" aria-label="پیرمرد">
+      <defs>
+        <radialGradient id="omHalo" cx="50%" cy="42%" r="55%">
+          <stop offset="0%" stop-color="#fde68a" stop-opacity="0.5"/>
+          <stop offset="55%" stop-color="#f5c56b" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#f5c56b" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="omSkin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f3c79b"/>
+          <stop offset="100%" stop-color="#d99a68"/>
+        </linearGradient>
+        <linearGradient id="omBeard" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="70%" stop-color="#e8e4da"/>
+          <stop offset="100%" stop-color="#c9c2b2"/>
+        </linearGradient>
+        <linearGradient id="omRobe" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#155e63"/>
+          <stop offset="100%" stop-color="#0a2e3d"/>
+        </linearGradient>
+        <linearGradient id="omTurban" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fdf6e3"/>
+          <stop offset="100%" stop-color="#e3d3ac"/>
+        </linearGradient>
+      </defs>
+
+      <circle cx="110" cy="105" r="102" fill="url(#omHalo)"/>
+      <circle cx="110" cy="102" r="86" fill="none" stroke="rgba(245,197,107,0.35)" stroke-width="1.4" stroke-dasharray="2 7"/>
+      <g fill="#fde68a">
+        <path d="M28 52 l2.2 5.4 5.4 2.2 -5.4 2.2 -2.2 5.4 -2.2 -5.4 -5.4 -2.2 5.4 -2.2 Z"/>
+        <path d="M188 40 l1.8 4.4 4.4 1.8 -4.4 1.8 -1.8 4.4 -1.8 -4.4 -4.4 -1.8 4.4 -1.8 Z"/>
+        <circle cx="196" cy="96" r="2.2"/><circle cx="20" cy="112" r="1.8"/>
+        <circle cx="168" cy="18" r="1.6"/><circle cx="52" cy="22" r="1.6"/>
+      </g>
+
+      <!-- تن‌پوش -->
+      <path d="M110 168 C 66 168 40 196 34 240 L 186 240 C 180 196 154 168 110 168 Z" fill="url(#omRobe)"/>
+      <path d="M110 168 L 92 240 L 128 240 Z" fill="rgba(245,197,107,0.16)"/>
+      <path d="M92 176 L 110 202 L 128 176" fill="none" stroke="#f5c56b" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="110" cy="210" r="6" fill="#0ea5e9" stroke="#f5c56b" stroke-width="2"/>
+
+      <!-- ریش بلند -->
+      <path d="M72 108 C 66 152 78 196 110 216 C 142 196 154 152 148 108 C 140 132 128 142 110 142 C 92 142 80 132 72 108 Z" fill="url(#omBeard)"/>
+      <path d="M88 140 C 90 168 98 192 110 204 C 122 192 130 168 132 140" fill="none" stroke="rgba(160,150,130,0.45)" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M78 128 C 80 156 90 184 102 198" fill="none" stroke="rgba(160,150,130,0.35)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M142 128 C 140 156 130 184 118 198" fill="none" stroke="rgba(160,150,130,0.35)" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- صورت -->
+      <ellipse cx="110" cy="96" rx="37" ry="42" fill="url(#omSkin)"/>
+      <ellipse cx="72" cy="100" rx="7" ry="11" fill="#e2a878"/>
+      <ellipse cx="148" cy="100" rx="7" ry="11" fill="#e2a878"/>
+      <!-- گونه‌ها -->
+      <ellipse cx="88" cy="112" rx="9" ry="6" fill="rgba(220,120,90,0.28)"/>
+      <ellipse cx="132" cy="112" rx="9" ry="6" fill="rgba(220,120,90,0.28)"/>
+      <!-- بینی -->
+      <path d="M110 96 C 107 106 106 112 104 117 C 107 121 113 121 116 117 C 114 112 113 106 110 96 Z" fill="rgba(190,120,75,0.55)"/>
+      <!-- چشم‌های مهربان -->
+      <path d="M84 94 Q 92 88 100 94" fill="none" stroke="#4a2f22" stroke-width="3" stroke-linecap="round"/>
+      <path d="M120 94 Q 128 88 136 94" fill="none" stroke="#4a2f22" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="92" cy="96" r="3.1" fill="#33231a"/>
+      <circle cx="128" cy="96" r="3.1" fill="#33231a"/>
+      <circle cx="93.2" cy="94.8" r="1.1" fill="#fff"/>
+      <circle cx="129.2" cy="94.8" r="1.1" fill="#fff"/>
+      <!-- ابروهای سپید -->
+      <path d="M82 84 Q 92 78 102 83" fill="none" stroke="#f4efe2" stroke-width="5" stroke-linecap="round"/>
+      <path d="M118 83 Q 128 78 138 84" fill="none" stroke="#f4efe2" stroke-width="5" stroke-linecap="round"/>
+      <!-- لبخند آرام زیر سبیل -->
+      <path d="M92 126 Q 110 136 128 126 Q 120 142 110 142 Q 100 142 92 126 Z" fill="url(#omBeard)"/>
+      <path d="M100 131 Q 110 137 120 131" fill="none" stroke="#b06a4a" stroke-width="2.6" stroke-linecap="round"/>
+
+      <!-- عمامه -->
+      <path d="M68 78 C 62 44 84 26 110 26 C 136 26 158 44 152 78 C 140 64 126 58 110 58 C 94 58 80 64 68 78 Z" fill="url(#omTurban)"/>
+      <path d="M70 66 C 86 50 134 50 150 66" fill="none" stroke="rgba(180,155,100,0.6)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M76 48 C 92 36 128 36 144 48" fill="none" stroke="rgba(180,155,100,0.45)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M110 26 C 104 14 114 6 124 10 C 116 14 114 20 116 28 Z" fill="#f5c56b"/>
+      <circle cx="110" cy="52" r="8" fill="#0ea5e9" stroke="#f5c56b" stroke-width="2.6"/>
+      <circle cx="107.4" cy="49.4" r="2.4" fill="#e0f2fe"/>
+    </svg>`;
+  }
+
+  // ---------- گرافیک نگین: انگشتر نقره با سنگ تراش‌خورده ----------
+  function gemSvg(color) {
+    const c = color || "#e2e8f0";
+    return `
+    <svg class="bubble-gem-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <radialGradient id="gemGlow" cx="50%" cy="42%" r="55%">
+          <stop offset="0%" stop-color="${c}" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="${c}" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="gemFace" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+          <stop offset="35%" stop-color="${c}"/>
+          <stop offset="100%" stop-color="${c}"/>
+        </linearGradient>
+      </defs>
+      <circle cx="50" cy="46" r="42" fill="url(#gemGlow)"/>
+      <circle cx="50" cy="58" r="27" fill="none" stroke="#cbd5e1" stroke-width="6"/>
+      <circle cx="50" cy="58" r="27" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-dasharray="40 130" stroke-linecap="round" transform="rotate(-50 50 58)"/>
+      <polygon points="50,12 68,30 60,52 40,52 32,30" fill="url(#gemFace)" stroke="rgba(255,255,255,0.75)" stroke-width="1.6" stroke-linejoin="round"/>
+      <polygon points="50,12 68,30 50,36 32,30" fill="rgba(255,255,255,0.5)"/>
+      <polygon points="50,36 60,52 40,52" fill="rgba(0,0,0,0.16)"/>
+      <path d="M38 22 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z" fill="#fff"/>
+    </svg>`;
+  }
+
+  function bubbleHtml(b, mini) {
+    return `<button type="button" class="bubble ${b.cls || ""} ${mini ? "bubble-mini" : ""}"
+      data-bubble="${b.id}" aria-label="${b.label}" onclick="window.BubbleHome.open('${b.id}')">
+      <span class="bubble-icon" id="bubbleIcon-${b.id}">${b.icon}</span>
+      <span class="bubble-live" id="bubbleLive-${b.id}"></span>
+      <span class="bubble-label">${b.label}</span>
+    </button>`;
+  }
+
+  function linkBubbleHtml(b) {
+    const click = b.action === "settings"
+      ? "window.openSetModal && window.openSetModal()"
+      : "location.href='" + b.href + "'";
+    return `<button type="button" class="bubble bubble-link" data-bubble="${b.id}"
+      aria-label="${b.label}" onclick="${click}">
+      <span class="bubble-icon">${b.icon}</span>
+      <span class="bubble-label">${b.label}</span>
+    </button>`;
+  }
+
+  function renderSky() {
+    const sky = document.getElementById("bubbleSky");
+    if (!sky || sky.dataset.rendered) return;
+    sky.dataset.rendered = "1";
+    sky.innerHTML = `
+      <div class="oldman-wrap" onclick="location.href='oracle.html'" title="گفتگو با پیرمرد">
+        ${oldmanSvg()}
+        <div class="oldman-speech" id="oldmanSpeech">سلام شهریار؛ موج امروز را با هم می‌خوانیم.</div>
+      </div>
+      ${PANELS.map(b => bubbleHtml(b)).join("")}
+      <div class="bubble-link-row">${LINKS.map(linkBubbleHtml).join("")}</div>`;
+  }
+
+  function renderDock() {
+    const dock = document.getElementById("sheetDock");
+    if (!dock || dock.dataset.rendered) return;
+    dock.dataset.rendered = "1";
+    dock.innerHTML = PANELS.map(b =>
+      `<button type="button" class="dock-bubble" data-dock="${b.id}" aria-label="${b.label}"
+        onclick="window.BubbleHome.open('${b.id}')">
+        <span class="dock-icon" id="dockIcon-${b.id}">${b.icon}</span>
+        <span class="dock-label">${b.label}</span>
+      </button>`).join("") +
+      LINKS.filter(b => b.id !== "settings").map(b =>
+      `<button type="button" class="dock-bubble" aria-label="${b.label}" onclick="location.href='${b.href}'">
+        <span class="dock-icon">${b.icon}</span><span class="dock-label">${b.label}</span>
+      </button>`).join("");
+  }
+
+  // ---------- پنل کشویی ----------
+  function open(id) {
+    const sheet = document.getElementById("bubbleSheet");
+    const backdrop = document.getElementById("sheetBackdrop");
+    if (!sheet) return;
+    document.querySelectorAll(".sheet-panel").forEach(p => {
+      p.classList.toggle("active", p.dataset.panel === id);
+    });
+    document.querySelectorAll("[data-dock]").forEach(d => {
+      d.classList.toggle("active", d.dataset.dock === id);
+    });
+    const body = document.getElementById("sheetBody");
+    if (body) body.scrollTop = 0;
+    if (openPanelId !== id) {
+      try { history.pushState({ panel: id }, ""); } catch (e) {}
+    }
+    openPanelId = id;
+    sheet.classList.add("open");
+    sheet.style.transform = "";
+    if (backdrop) backdrop.classList.add("show");
+    document.body.classList.add("sheet-open");
+  }
+
+  function close(fromPop) {
+    const sheet = document.getElementById("bubbleSheet");
+    const backdrop = document.getElementById("sheetBackdrop");
+    if (!sheet || !openPanelId) return;
+    openPanelId = null;
+    sheet.classList.remove("open");
+    sheet.style.transform = "";
+    if (backdrop) backdrop.classList.remove("show");
+    document.body.classList.remove("sheet-open");
+    if (!fromPop && history.state && history.state.panel) {
+      try { history.back(); } catch (e) {}
+    }
+  }
+
+  window.addEventListener("popstate", () => close(true));
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") close(); });
+
+  function bindSheetDrag() {
+    const handle = document.getElementById("sheetHandle");
+    const sheet = document.getElementById("bubbleSheet");
+    if (!handle || !sheet || handle.dataset.bound) return;
+    handle.dataset.bound = "1";
+    let startY = null, dy = 0;
+    handle.addEventListener("pointerdown", (ev) => {
+      startY = ev.clientY; dy = 0;
+      try { handle.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    handle.addEventListener("pointermove", (ev) => {
+      if (startY === null) return;
+      dy = Math.max(0, ev.clientY - startY);
+      sheet.style.transform = "translateY(" + dy + "px)";
+    });
+    const end = () => {
+      if (startY === null) return;
+      startY = null;
+      if (dy > 110) close();
+      else sheet.style.transform = "";
+      dy = 0;
+    };
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  }
+
+  // ---------- اطلاعات زنده‌ی حباب‌ها ----------
+  function setLive(id, html) {
+    const el = document.getElementById("bubbleLive-" + id);
+    if (el && el.innerHTML !== html) el.innerHTML = html;
+  }
+  function setIcon(id, html) {
+    const el = document.getElementById("bubbleIcon-" + id);
+    if (el && el.innerHTML !== html) el.innerHTML = html;
+    const dock = document.getElementById("dockIcon-" + id);
+    if (dock && dock.innerHTML !== html) dock.innerHTML = html;
+  }
+  function emphasize(id, on, cls) {
+    const el = document.querySelector('[data-bubble="' + id + '"]');
+    if (el) el.classList.toggle(cls || "bubble-hot", Boolean(on));
+  }
+
+  function mergeChannelsExtra() {
+    const extra = document.querySelector('[data-panel="channels-extra"]');
+    const target = document.querySelector('[data-panel="channels"]');
+    if (extra && target) {
+      while (extra.firstChild) target.appendChild(extra.firstChild);
+      extra.remove();
+    }
+  }
+
+  function update() {
+    mergeChannelsExtra();
+    renderSky();
+    renderDock();
+    bindSheetDrag();
+    const st = window.OLDMAN_STATE;
+    if (!st) return;
+    const { pls, act, lk } = st;
+    const moon = pls && pls[2];
+
+    if (lk) {
+      setLive("luck", '<b class="bubble-score">' + lk.total + '٪</b>');
+      emphasize("luck", lk.total >= 80);
+    }
+
+    const gem = window.__gemPrimary;
+    if (gem) {
+      setIcon("gems", gemSvg(gem.color));
+      setLive("gems", '<b>' + gem.short + '</b>');
+    }
+
+    const centers = new Set();
+    (act || []).forEach(x => (x.ch.c || []).forEach(c => centers.add(c)));
+    setLive("bodygraph", centers.size + " مرکز روشن");
+
+    const moonLock = (act || []).some(x => x.isMoonLock);
+    setLive("channels", (act ? act.length : 0) + " کانال فعال" + (moonLock ? " • قفل ماه 🌙" : ""));
+    emphasize("channels", moonLock, "bubble-pulse");
+
+    const peak = document.getElementById("goldenHourChip");
+    if (peak && peak.textContent && peak.textContent.includes(":")) {
+      setLive("weather", peak.textContent.replace("🟢 اوج ۲۴ ساعت: ", "اوج: "));
+    }
+
+    let decisions = 0;
+    try {
+      const raw = localStorage.getItem("oldman_decisions");
+      if (raw) decisions = (JSON.parse(raw) || []).filter(d => d && !d.archived).length;
+    } catch (e) {}
+    setLive("lunar", decisions > 0 ? decisions + " تصمیم در جریان" : (moon ? "ماه در دروازه‌ی " + moon.gate : ""));
+
+    const pic = document.getElementById("picologyImgEl");
+    if (pic && pic.src) {
+      setIcon("picology", '<img class="bubble-thumb" src="' + pic.src + '" alt="" />');
+      setLive("picology", "عکس لحظه");
+    }
+
+    const speech = document.getElementById("oldmanSpeech");
+    if (speech && lk && moon) {
+      const theme = (window.GATE_THEMES && window.GATE_THEMES[moon.gate]) || "";
+      const line = lk.total >= 80
+        ? "موج کمیابی آمده شهریار؛ امروز روز برداشتن گام است."
+        : lk.total >= 65
+          ? "جریان موافق است؛ با آرامش پیش برو."
+          : lk.total >= 45
+            ? "امروز روز تعادل و مشاهده است" + (theme ? "؛ ماه در «" + theme + "»" : "") + "."
+            : lk.total >= 30
+              ? "اصطکاک محسوس است؛ شتاب نکن، ببین و بشنو."
+              : "منطقه‌ی سکوت است؛ استراحت کن، پاسخ در خلوت می‌آید.";
+      if (speech.textContent !== line) speech.textContent = line;
+    }
+  }
+
+  setTimeout(update, 250);
+  window.addEventListener("DOMContentLoaded", () => setTimeout(update, 250));
+
+  return { open, close, update };
+})();
