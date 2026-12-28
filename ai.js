@@ -265,7 +265,7 @@ window.OldmanAI = (function () {
       prompt: "",
       temperature: 0.8,
       maxTokens: 4096,
-      timeoutMs: 45000,
+      timeoutMs: 60000,
       title: "OLDMAN"
     }, options || {});
     opts.prompt = String(opts.prompt || opts.user || "");
@@ -276,11 +276,18 @@ window.OldmanAI = (function () {
       return { ok: false, code: "no-key", provider: settings.provider, error: noKeyMessage(settings.provider) };
     }
 
-    try {
-      if (settings.provider === "gemini") return await callGemini(settings, opts);
-      return await callChatCompletions(settings, opts);
-    } catch (err) {
-      const isTimeout = err && (err.name === "AbortError" || err.name === "TimeoutError");
+    // یک تلاش مجدد خودکار برای خطاهای گذرا (تایم‌اوت، شبکه، 429 و 5xx)
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const result = settings.provider === "gemini"
+          ? await callGemini(settings, opts)
+          : await callChatCompletions(settings, opts);
+        const retryable = !result.ok && result.code === "http" &&
+          (result.status === 429 || result.status >= 500);
+        if (result.ok || !retryable || attempt === 1) return result;
+      } catch (err) {
+        if (attempt === 1) {
+          const isTimeout = err && (err.name === "AbortError" || err.name === "TimeoutError");
       return {
         ok: false,
         code: "network",
@@ -289,6 +296,9 @@ window.OldmanAI = (function () {
           ? "پاسخ هوش مصنوعی بیش از حد طول کشید؛ اتصال اینترنت یا فیلترشکن را بررسی کن و دوباره تلاش کن."
           : "ارتباط با هوش مصنوعی برقرار نشد؛ اتصال اینترنت یا فیلترشکن را بررسی کن."
       };
+        }
+      }
+      await new Promise(function (resolve) { setTimeout(resolve, 1500); });
     }
   }
 
