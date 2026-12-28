@@ -8,6 +8,26 @@ window.LunarCompassModule = (function() {
 
   // وضعیت پیش‌نمایش و گفتگوی تعاملی با پیرمرد قبل از ثبت تصمیم
   let draftSession = null;
+  const inputCache = {};
+  const aiOutCache = {};
+  function captureInputs() {
+    document.querySelectorAll("#lunarTrackerMount input[type='text']").forEach(inp => {
+      if (inp.id) inputCache[inp.id] = inp.value;
+    });
+    document.querySelectorAll("[id^='lunar-ai-out-']").forEach(box => {
+      if (box.innerHTML) aiOutCache[box.id] = box.innerHTML;
+    });
+  }
+  function restoreInputs() {
+    Object.keys(inputCache).forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp && inputCache[id]) inp.value = inputCache[id];
+    });
+    Object.keys(aiOutCache).forEach(id => {
+      const box = document.getElementById(id);
+      if (box && aiOutCache[id]) { box.style.display = "block"; box.innerHTML = aiOutCache[id]; }
+    });
+  }
 
   const CATEGORIES = {
     wealth: {
@@ -269,87 +289,106 @@ window.LunarCompassModule = (function() {
   }
 
   function formatDaysDiff(targetMs) {
-    const diffDays = Math.ceil((targetMs - Date.now()) / 86400000);
-    if (diffDays < 0) return "گذشته";
-    if (diffDays === 0) return "🔥 امروز";
+    const diffMs = targetMs - Date.now();
+    if (diffMs < -3600000) return "گذشته";
+    const today = new Date(); today.setHours(0,0,0,0);
+    const targetDay = new Date(targetMs); targetDay.setHours(0,0,0,0);
+    const diffDays = Math.round((targetDay - today) / 86400000);
+    if (diffDays <= 0) return "🔥 امروز";
     if (diffDays === 1) return "⏳ فردا";
     return "⏳ " + diffDays + " روز دیگر";
   }
 
+  const scanCache = {};
+  function planetsFast(dt) {
+    window.__inSpeedProbe = true;
+    try { return window.calcPlanets(dt); }
+    finally { window.__inSpeedProbe = false; }
+  }
+  function moonReturnTime(startMs) {
+    // برگشت ماه به طول دایرةالبروجی لحظه‌ی شروع (چرخه‌ی واقعی ~۲۷٫۳۲ روز)
+    const startLon = planetsFast(new Date(startMs))[2].lon;
+    let prevDiff = null;
+    for (let h = 24 * 24; h <= 24 * 31; h += 2) {
+      const lon = planetsFast(new Date(startMs + h * 3600000))[2].lon;
+      let diff = lon - startLon;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      if (prevDiff !== null && prevDiff < 0 && diff >= 0) {
+        return startMs + h * 3600000;
+      }
+      prevDiff = diff;
+    }
+    return startMs + 27.32 * 86400000;
+  }
   function scanDecisionWindows(dec) {
     const startMs = dec.start || Date.now();
+    const cacheKey = startMs + "-" + (dec.cat || "total");
+    const cached = scanCache[cacheKey];
+    if (cached && Date.now() - cached.at < 15 * 60000) return cached.val;
+
     const cat = CATEGORIES[dec.cat] || CATEGORIES.total;
     const scoreKey = cat.scoreKey;
+    const returnMs = moonReturnTime(startMs);
+    const items = [];
 
-    const startDayZero = new Date(startMs);
-    startDayZero.setHours(0, 0, 0, 0);
-    const baseMs = startDayZero.getTime();
-
-    let starterBest = null;
-    let midPeakBest = null;
-    let finalBest   = null;
-    let cautionDay  = null;
-
-    const slotHours = [10, 14, 18, 21];
-
-    for (let dayIdx = 0; dayIdx < 28; dayIdx++) {
-      for (let s = 0; s < slotHours.length; s++) {
-        const hr = slotHours[s];
-        const t = baseMs + dayIdx * 86400000 + hr * 3600000;
-        const dt = new Date(t);
-
-        let rawScore = 55;
-        let reason = "تعادل هاله و مدار ماه";
-
-        if (window.calcPlanets && window.calcGalacticLuck) {
-          const pls = window.calcPlanets(dt);
-          const moon = pls[2];
-          const act = window.collectActiveChannels ? window.collectActiveChannels(pls) : [];
-          const lk = window.calcGalacticLuck(pls, act, dt);
-          rawScore = Math.round((lk[scoreKey] * 0.6) + (lk.total * 0.4));
-
-          const moonCh = act.find(x => x.isMoonLock);
-          if (moonCh) {
-            rawScore += 9;
-            reason = "قفل " + moonCh.ch.name;
-          } else if (cat.gates.includes(moon.gate)) {
-            rawScore += 7;
-            const gTheme = (window.GATE_THEMES && window.GATE_THEMES[moon.gate]) || "";
-            reason = "ماه در دروازه «" + gTheme + "»";
-          } else if (window.DETRIMENT_GATES && window.DETRIMENT_GATES.has(moon.gate)) {
-            rawScore -= 8;
-            reason = "ماه در زاویه اصطکاکی (نیاز به سکوت)";
-          }
-        }
-
-        const score = Math.min(96, Math.max(12, rawScore));
-        const item = { dt, t, hr, dayNum: dayIdx + 1, slotLabel: getTimeSlotLabel(hr), score, reason };
-
-        if (dayIdx <= 6 && t >= Date.now() - 3 * 3600000) {
-          if (!starterBest || score > starterBest.score) starterBest = item;
-        } else if (dayIdx > 6 && dayIdx <= 19) {
-          if (!midPeakBest || score > midPeakBest.score) midPeakBest = item;
-        } else if (dayIdx > 19) {
-          if (!finalBest || score > finalBest.score) finalBest = item;
-        }
-
-        if (t >= Date.now() - 6 * 3600000) {
-          if (!cautionDay || score < cautionDay.score) cautionDay = item;
+    // اسکن ساعتی کل چرخه: هیچ دروازه‌ی ماهی از دست نمی‌رود
+    for (let h = 0; h <= 28 * 24; h += 1) {
+      const t = startMs + h * 3600000;
+      const dt = new Date(t);
+      let rawScore = 55;
+      let reason = "تعادل هاله و مدار ماه";
+      let moonGate = null;
+      if (window.calcPlanets && window.calcGalacticLuck) {
+        const pls = planetsFast(dt);
+        const moon = pls[2];
+        moonGate = moon.gate;
+        const act = window.collectActiveChannels ? window.collectActiveChannels(pls) : [];
+        const lk = window.calcGalacticLuck(pls, act, dt);
+        rawScore = (lk[scoreKey] * 0.6) + (lk.total * 0.4);
+        const moonCh = act.find(x => x.isMoonLock);
+        if (moonCh) {
+          rawScore += 9;
+          reason = "قفل " + moonCh.ch.name;
+        } else if (cat.gates.includes(moon.gate)) {
+          rawScore += 7;
+          const gTheme = (window.GATE_THEMES && window.GATE_THEMES[moon.gate]) || "";
+          reason = "ماه در دروازه «" + gTheme + "»";
+        } else if (window.DETRIMENT_GATES && window.DETRIMENT_GATES.has(moon.gate)) {
+          rawScore -= 8;
+          reason = "ماه در زاویه اصطکاکی (نیاز به سکوت)";
         }
       }
+      items.push({ dt, t, hr: dt.getHours(), dayNum: Math.floor(h / 24) + 1, slotLabel: getTimeSlotLabel(dt.getHours()), raw: rawScore, reason, moonGate });
     }
+    // امتیاز صدکی واقعی نسبت به کل چرخه
+    const sortedRaw = items.map(i => i.raw).sort((a, b) => a - b);
+    items.forEach(i => {
+      const below = sortedRaw.filter(v => v < i.raw).length;
+      i.score = Math.round((below / sortedRaw.length) * 100);
+    });
 
-    // فال‌بک اگر تمام روزهای هفته اول گذشته باشد
-    if (!starterBest) starterBest = midPeakBest || finalBest;
-    if (!cautionDay) cautionDay = starterBest;
+    const now = Date.now();
+    const future = items.filter(i => i.t >= now - 3600000);
+    const best = list => list.length ? list.reduce((a, b) => b.raw > a.raw ? b : a) : null;
+    const worst = list => list.length ? list.reduce((a, b) => b.raw < a.raw ? b : a) : null;
 
-    return {
-      starter: starterBest,
-      midPeak: midPeakBest,
-      finalWin: finalBest,
-      caution: cautionDay,
-      endDate: new Date(startMs + 28 * 86400000)
+    const starter = best(future.filter(i => i.t < startMs + 7 * 86400000));
+    const midPeak = best(future.filter(i => i.t >= startMs + 7 * 86400000 && i.t < returnMs - 3 * 86400000));
+    // پنجره‌ی نهایی لنگرشده به برگشت واقعی ماه (±۳۶ ساعت)
+    const finalWin = best(items.filter(i => Math.abs(i.t - returnMs) <= 36 * 3600000)) || items[items.length - 1];
+    const caution = worst(future);
+
+    // نمونه‌برداری دروازه‌ها از شروع تا اکنون
+    const sampled = new Set(items.filter(i => i.t <= now && i.moonGate).map(i => i.moonGate));
+
+    const val = {
+      starter, midPeak, finalWin, caution,
+      returnMs, endDate: new Date(returnMs),
+      sampledCount: sampled.size, sampledGates: Array.from(sampled)
     };
+    scanCache[cacheKey] = { at: Date.now(), val };
+    return val;
   }
 
   // =========================================================================
@@ -562,9 +601,51 @@ window.LunarCompassModule = (function() {
     render();
   };
 
+  window.changeDraftCategory = function(cat) {
+    if (!draftSession || !CATEGORIES[cat]) return;
+    draftSession.cat = cat;
+    draftSession.win = scanDecisionWindows({ title: draftSession.title, cat, start: Date.now() });
+    render();
+  };
+
   window.cancelDraftSession = function() {
     draftSession = null;
     render();
+  };
+
+  window.askLunarSynthesis = async function(ev, cardId) {
+    if (ev) ev.stopPropagation();
+    if (isBusy) return;
+    const list = getDecisions();
+    const dec = list.find(x => x.id === cardId);
+    if (!dec) return;
+    const outBox = document.getElementById("lunar-ai-out-" + cardId);
+    if (!outBox) return;
+    isBusy = true;
+    outBox.style.display = "block";
+    outBox.innerHTML = "🌕 پیرمرد در حال جمع‌بندی چرخه‌ی کامل ماه...";
+    const win = scanDecisionWindows(dec);
+    const pulses = Array.isArray(dec.pulses) ? dec.pulses : [];
+    const pulseStr = pulses.length
+      ? pulses.map(x => "روز " + x.day + ": " + (x.mood === "pos" ? "روشن" : x.mood === "neg" ? "سنگین" : "مردد") + (x.moonGate ? " (دروازه " + x.moonGate + ")" : "")).join(" | ")
+      : "نبضی ثبت نشده";
+    const notesStr = (dec.notes && dec.notes.length) ? dec.notes.map(n => "روز " + n.day + ": " + n.text).join(" | ") : "یادداشتی نیست";
+    const promptText =
+      "تو «پیرمرد حکیم» هستی و چرخه‌ی کامل ماه تصمیم شهریار (Reflector 6/2) به پایان رسیده یا نزدیک پایان است.\n" +
+      "- تصمیم: «" + dec.title + "»\n" +
+      "- دروازه‌های نمونه‌برداری‌شده‌ی ماه: " + win.sampledCount + " از ۶۴\n" +
+      "- نبض‌های روزانه: " + pulseStr + "\n" +
+      "- یادداشت‌ها: " + notesStr + "\n\n" +
+      "در ۵ جمله جمع‌بندی کن: ۱) روند وضوح او در چرخه چه می‌گوید؟ ۲) صدای واقعی خودش کدام سمت بود؟ ۳) توصیه‌ی نهایی‌ات برای تثبیت یا رها کردن این تصمیم چیست؟ صمیمی و قاطع بنویس.";
+    const res = await callLunarAI(promptText);
+    const html = res.ok
+      ? "<b>🌕 سنتز پایانی پیرمرد:</b><br/>" + res.text.replace(/\n/g, "<br/>")
+      : "<b>🌕 سنتز پایانی:</b><br/>چرخه کامل شد شهریار؛ حالا همان حسی که بیشتر روزها تکرار شد، صدای واقعی توست. بر همان اساس تثبیت کن.";
+    outBox.innerHTML = html;
+    aiOutCache["lunar-ai-out-" + cardId] = html;
+    dec.synthesis = html;
+    saveDecisions(list);
+    isBusy = false;
   };
 
   window.switchLunarTab = function(tabName) {
@@ -588,7 +669,7 @@ window.LunarCompassModule = (function() {
     const elapsedDays = Math.min(28, Math.max(1, Math.floor((Date.now() - dec.start) / 86400000) + 1));
     const existingIdx = dec.pulses.findIndex(p => p.day === elapsedDays);
     if (existingIdx >= 0) dec.pulses[existingIdx].mood = mood;
-    else dec.pulses.push({ day: elapsedDays, mood });
+    else dec.pulses.push({ day: elapsedDays, mood, moonGate: (window.OLDMAN_STATE && window.OLDMAN_STATE.pls[2]) ? window.OLDMAN_STATE.pls[2].gate : null, ts: Date.now() });
 
     saveDecisions(list);
     render();
@@ -673,7 +754,7 @@ window.LunarCompassModule = (function() {
 
     const elapsedDays = Math.min(28, Math.floor((Date.now() - dec.start) / 86400000) + 1);
     const win = scanDecisionWindows(dec);
-    const stDay = win.starter.dt.toLocaleDateString("fa-IR", { weekday: "long", month: "short", day: "numeric" });
+    const stDay = win.starter ? win.starter.dt.toLocaleDateString("fa-IR", { weekday: "long", month: "short", day: "numeric" }) : "گذشته است";
     const fnDay = win.finalWin.dt.toLocaleDateString("fa-IR", { weekday: "long", month: "short", day: "numeric" });
     const notesStr = (dec.notes && dec.notes.length > 0)
       ? dec.notes.map(n => "روز " + n.day + ": " + n.text).join(" | ")
@@ -683,7 +764,7 @@ window.LunarCompassModule = (function() {
       "تو «پیرمرد حکیم» هستی و به «شهریار» (Reflector 6/2) درباره تصمیم مهمش مشاوره می‌دهی.\n" +
       "- عنوان تصمیم: «" + dec.title + "»\n" +
       "- امروز روز " + elapsedDays + " از چرخه ۲۸ روزه ماه است.\n" +
-      "- پنجره مناسب استارت و تست اولیه: " + stDay + " (" + win.starter.slotLabel + ")\n" +
+      "- پنجره مناسب استارت و تست اولیه: " + stDay + (win.starter ? " (" + win.starter.slotLabel + ")" : "") + "\n" +
       "- روز موعود برای تصمیم نهایی رفلکتور: " + fnDay + " (" + win.finalWin.slotLabel + ")\n" +
       "- یادداشت‌های شهریار: " + notesStr + "\n\n" +
       "در ۴ جمله صمیمی، عمیق و کاربردی به شهریار بگو در این روز از چرخه چطور عمل کند تا بهترین نتیجه را بگیرد.";
@@ -697,7 +778,7 @@ window.LunarCompassModule = (function() {
     } else {
       outBox.innerHTML =
         "<b>🧙‍♂️ قطب‌نمای پیرمرد:</b><br/>" +
-        "شهریار جان، برای «" + dec.title + "» پنجره <b>" + stDay + " (" + win.starter.slotLabel + ")</b> بهترین موج آغازگر را دارد و برای تثبیت نهایی، <b>" + fnDay + "</b> آینه دلت را کاملاً شفاف می‌سازد.";
+        "شهریار جان، برای «" + dec.title + "» برای تثبیت نهایی، <b>" + fnDay + "</b> آینه دلت را کاملاً شفاف می‌سازد.";
     }
 
     btn.disabled = false;
@@ -719,6 +800,7 @@ window.LunarCompassModule = (function() {
   function render() {
     const mount = document.getElementById("lunarTrackerMount");
     if (!mount) return;
+    captureInputs();
 
     const allList = getDecisions();
     const activeCount = allList.filter(x => x.status !== "archived").length;
@@ -731,14 +813,16 @@ window.LunarCompassModule = (function() {
     if (draftSession) {
       const dCatInfo = CATEGORIES[draftSession.cat] || CATEGORIES.total;
       const dWin = draftSession.win;
-      const stDateStr = fmtDate(dWin.starter.dt);
+      const stDateStr = dWin.starter ? fmtDate(dWin.starter.dt) : '—';
       const fnDateStr = fmtDate(dWin.finalWin.dt);
 
       draftHtml =
         '<div class="draft-sanctuary-box">' +
           '<div style="display:flex;justify-content:space-between;align-items:center">' +
             '<span style="font-size:0.78rem;font-weight:900;color:#7dd3fc">🧙‍♂️ میز مشورت پیرمرد پیش از ثبت تصمیم</span>' +
-            '<span class="lunar-badge">' + dCatInfo.label + '</span>' +
+            '<select onchange="window.changeDraftCategory(this.value)" style="background:rgba(15,23,42,0.95);color:#fde68a;border:1px solid rgba(245,197,107,0.4);border-radius:8px;padding:4px 6px;font-family:inherit;font-size:0.7rem">' +
+              Object.keys(CATEGORIES).map(k => '<option value="' + k + '"' + (k === draftSession.cat ? " selected" : "") + '>' + CATEGORIES[k].label + '</option>').join("") +
+            '</select>' +
           '</div>' +
 
           '<div class="draft-speech-bubble">' +
@@ -779,14 +863,16 @@ window.LunarCompassModule = (function() {
         activeItems.forEach(d => {
           const isOpen = (openCardId === d.id);
           const catInfo = CATEGORIES[d.cat] || CATEGORIES.total;
-          const elapsedDays = Math.min(28, Math.max(1, Math.floor((Date.now() - d.start) / 86400000) + 1));
-          const pct = Math.min(100, Math.round((elapsedDays / 28) * 100));
           const win = scanDecisionWindows(d);
+          const cycleDays = Math.max(1, Math.round((win.returnMs - d.start) / 86400000));
+          const elapsedDays = Math.max(1, Math.floor((Date.now() - d.start) / 86400000) + 1);
+          const pct = Math.min(100, Math.round(((Date.now() - d.start) / (win.returnMs - d.start)) * 100));
+          const overdue = Date.now() > win.returnMs + 2 * 86400000;
 
-          const stDateStr = fmtDate(win.starter.dt);
-          const mdDateStr = fmtDate(win.midPeak.dt);
+          const stDateStr = win.starter ? fmtDate(win.starter.dt) : "—";
+          const mdDateStr = win.midPeak ? fmtDate(win.midPeak.dt) : "—";
           const fnDateStr = fmtDate(win.finalWin.dt);
-          const caDateStr = fmtDate(win.caution.dt);
+          const caDateStr = win.caution ? fmtDate(win.caution.dt) : "—";
           const endStr    = win.endDate.toLocaleDateString("fa-IR", { month: "short", day: "numeric" });
 
           const ms1 = elapsedDays >= 7 ? "done" : "current";
@@ -811,7 +897,8 @@ window.LunarCompassModule = (function() {
                 '<div>' +
                   '<div style="font-size:0.88rem;font-weight:900;color:#fef08a">' + d.title + '</div>' +
                   '<span class="lunar-badge">' + catInfo.label + '</span> ' +
-                  '<span class="lunar-badge" style="color:#7dd3fc">روز ' + elapsedDays + ' از ۲۸ (' + pct + '٪)</span>' +
+                  '<span class="lunar-badge" style="color:#7dd3fc">روز ' + elapsedDays + ' از ' + cycleDays + ' (' + pct + '٪)</span>' +
+                  (overdue ? ' <span class="lunar-badge" style="color:#fca5a5">⏰ سررسید چرخه گذشته</span>' : '') +
                   (clarityPct !== null ? ' <span class="lunar-badge" style="color:#4ade80">💚 رضایت: ' + clarityPct + '٪</span>' : '') +
                 '</div>' +
                 '<span style="font-size:0.7rem;color:#7dd3fc;font-weight:700;white-space:nowrap">' + (isOpen ? "بستن ▴" : "باز کردن ▾") + '</span>' +
@@ -837,43 +924,49 @@ window.LunarCompassModule = (function() {
                   '<span>🧭 پنجره‌های طلایی + تنظیم آلارم تقویم گوشی:</span>' +
                 '</div>' +
                 '<div class="win-list">' +
-                  '<div class="win-row starter">' +
+                  (win.starter ? '<div class="win-row starter">' +
                     '<div style="flex:1">' +
                       '<div style="font-weight:900;color:#7dd3fc">⚡ ۱. بهترین روز استارت و تست عملی (هفته اول):</div>' +
                       '<div>📅 <b>' + stDateStr + '</b> — ' + win.starter.slotLabel + '</div>' +
                       '<div style="font-size:0.64rem;color:#bae6fd">✨ ' + win.starter.reason + ' | 💍 ' + catInfo.gemHint + '</div>' +
                       renderAlarmButtons(win.starter.t, "شروع: " + d.title, win.starter.reason, d.cat) +
                     '</div>' +
-                    '<div class="win-left-tag">' + formatDaysDiff(win.starter.t) + '<br/><span style="color:#7dd3fc">' + win.starter.score + '٪</span></div>' +
-                  '</div>' +
+                    '<div class="win-left-tag">' + formatDaysDiff(win.starter.t) + '<br/><span style="color:#7dd3fc">صدک ' + win.starter.score + '</span></div>' +
+                  '</div>' : '') +
 
-                  '<div class="win-row midpeak">' +
+                  (win.midPeak ? '<div class="win-row midpeak">' +
                     '<div style="flex:1">' +
                       '<div style="font-weight:900;color:#d8b4fe">🌕 ۲. پنجره میانی و مذاکره (هفته دوم و سوم):</div>' +
                       '<div>📅 <b>' + mdDateStr + '</b> — ' + win.midPeak.slotLabel + '</div>' +
                       '<div style="font-size:0.64rem;color:#e9d5ff">✨ ' + win.midPeak.reason + '</div>' +
                       renderAlarmButtons(win.midPeak.t, "پنجره میانی: " + d.title, win.midPeak.reason, d.cat) +
                     '</div>' +
-                    '<div class="win-left-tag">' + formatDaysDiff(win.midPeak.t) + '<br/><span style="color:#d8b4fe">' + win.midPeak.score + '٪</span></div>' +
-                  '</div>' +
+                    '<div class="win-left-tag">' + formatDaysDiff(win.midPeak.t) + '<br/><span style="color:#d8b4fe">صدک ' + win.midPeak.score + '</span></div>' +
+                  '</div>' : '') +
 
                   '<div class="win-row final">' +
                     '<div style="flex:1">' +
                       '<div style="font-weight:900;color:#4ade80">👑 ۳. روز موعود تصمیم قطعی رفلکتور (هفته آخر):</div>' +
                       '<div>📅 <b>' + fnDateStr + '</b> — ' + win.finalWin.slotLabel + '</div>' +
-                      '<div style="font-size:0.64rem;color:#bbf7d0">✨ تکمیل دایره ماه + ' + win.finalWin.reason + '</div>' +
+                      '<div style="font-size:0.64rem;color:#bbf7d0">✨ برگشت ماه به نقطه‌ی شروع چرخه + ' + win.finalWin.reason + '</div>' +
                       renderAlarmButtons(win.finalWin.t, "تصمیم قطعی: " + d.title, win.finalWin.reason, d.cat) +
                     '</div>' +
-                    '<div class="win-left-tag">' + formatDaysDiff(win.finalWin.t) + '<br/><span style="color:#4ade80">' + win.finalWin.score + '٪</span></div>' +
+                    '<div class="win-left-tag">' + formatDaysDiff(win.finalWin.t) + '<br/><span style="color:#4ade80">صدک ' + win.finalWin.score + '</span></div>' +
                   '</div>' +
 
-                  '<div class="win-row caution">' +
+                  (win.caution ? '<div class="win-row caution">' +
                     '<div>' +
                       '<div style="font-weight:900;color:#fca5a5">🛑 روز پرهیز از تصمیم عجولانه:</div>' +
                       '<div>📅 <b>' + caDateStr + '</b> — افت انرژی یا زاویه اصطکاکی</div>' +
                     '</div>' +
-                    '<div class="win-left-tag">' + formatDaysDiff(win.caution.t) + '<br/><span style="color:#fca5a5">' + win.caution.score + '٪</span></div>' +
-                  '</div>' +
+                    '<div class="win-left-tag">' + formatDaysDiff(win.caution.t) + '<br/><span style="color:#fca5a5">صدک ' + win.caution.score + '</span></div>' +
+                  '</div>' : '') +
+                '</div>' +
+
+                '<div class="pulse-box">' +
+                  '<div style="font-size:0.7rem;color:#fde68a;font-weight:800">🌙 نمونه‌برداری ماه: ' + win.sampledCount + ' از ۶۴ دروازه دیده شد</div>' +
+                  '<div class="bar-bg" style="margin-top:6px;height:6px"><div class="bar-fill" style="width:' + Math.round(win.sampledCount / 64 * 100) + '%;background:#38bdf8"></div></div>' +
+                  (pulses.length >= 3 ? '<div style="font-size:0.68rem;color:#cbd5e1;margin-top:6px">روند وضوح: ' + pulses.slice(-7).map(x => x.mood === "pos" ? "🟢" : x.mood === "neg" ? "🔴" : "🟡").join(" ") + '</div>' : '') +
                 '</div>' +
 
                 '<div class="pulse-box">' +
@@ -897,6 +990,7 @@ window.LunarCompassModule = (function() {
                 '<button id="lunar-ai-btn-' + d.id + '" class="lunar-ai-btn" onclick="window.askLunarAI(event, ' + d.id + ')">🧙‍♂️ مشورت مجدد با پیرمرد درباره روند این تصمیم</button>' +
                 '<div id="lunar-ai-out-' + d.id + '" class="lunar-ai-box"></div>' +
 
+                (pct >= 85 || overdue ? '<button class="lunar-ai-btn" onclick="window.askLunarSynthesis(event, ' + d.id + ')">🌕 سنتز پایانی پیرمرد از کل چرخه</button>' : '') +
                 '<button class="lunar-complete-btn" onclick="window.completeLunarDecision(event, ' + d.id + ', \'تصمیم با موفقیت اتخاذ و نهایی شد ✅\')">✅ تثبیت تصمیم و انتقال به لیست «تصمیمات گرفته‌شده»</button>' +
                 '<button class="lunar-delete-btn" onclick="window.removeProLunarDecision(event, ' + d.id + ')">🗑️ حذف کامل این تصمیم</button>' +
               '</div>' +
@@ -961,6 +1055,7 @@ window.LunarCompassModule = (function() {
 
         '<div id="proLunarDecisionsList">' + cardsHtml + '</div>' +
       '</div>';
+    restoreInputs();
   }
 
   return { render, scanDecisionWindows };

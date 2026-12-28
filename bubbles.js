@@ -319,8 +319,8 @@ window.BubbleHome = (function () {
 
     let decisions = 0;
     try {
-      const raw = localStorage.getItem("oldman_decisions");
-      if (raw) decisions = (JSON.parse(raw) || []).filter(d => d && !d.archived).length;
+      const raw = localStorage.getItem("oldman_decisions") || localStorage.getItem("decisions");
+      if (raw) decisions = (JSON.parse(raw) || []).filter(d => d && d.status !== "archived").length;
     } catch (e) {}
     setLive("lunar", decisions > 0 ? decisions + " تصمیم در جریان" : (moon ? "ماه در دروازه‌ی " + moon.gate : ""));
 
