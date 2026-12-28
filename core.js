@@ -154,7 +154,24 @@ window.DB = [
   {id:"44-26",g1:44,g2:26,name:"کانال ۲۶-۴۴ (شمّ اقتصادی)",mood:"تیزبینی در شناخت ارزش‌ها",c:["spleen","heart"],svg:"ch-44-26",lb:20,w:28,l:12,v:20,i:20,fc:"شمّ اقتصادی قوی.",doT:"مذاکرات تجاری.",dontT:"خرید هیجانی.",shadow:"اغراق در مذاکره یا تصمیم‌گیری مالی از روی ترس",gift:"شمّ اقتصادی تیز، تشخیص سریع اعتبار افراد و مذاکره برنده"},
   {id:"50-27",g1:50,g2:27,name:"کانال ۲۷-۵۰ (مراقبت و ارزش‌ها)",mood:"شفقت و پاسداری از حیات",c:["spleen","sacral"],svg:"ch-50-27",lb:16,w:14,l:22,v:14,i:18,fc:"حس حمایت و توجه به سلامت.",doT:"حمایت معنوی.",dontT:"پذیرفتن بار دیگران.",shadow:"به دوش کشیدن بار مسئولیت کسانی که خودشان تلاش نمی‌کنند",gift:"مراقبت خردمندانه، تغذیه سالم روح و جسم و ایجاد امنیت پایدار"},
   {id:"3-60",g1:60,g2:3,name:"کانال ۳-۶۰ (جهش و نوآوری)",mood:"تولد نور از دل تنگنا",c:["root","sacral"],svg:"ch-3-60",lb:14,w:14,l:8,v:16,i:18,fc:"انرژی تحول و نوآوری.",doT:"صبوری.",dontT:"مقاومت در برابر تغییر.",shadow:"افسردگی یا کلافگی از کند پیش رفتن کارها در دوره گذار",gift:"جهش کوانتومی و خلق یک نظم کاملاً نو در زمان درست"},
-  {id:"32-54",g1:54,g2:32,name:"کانال ۳۲-۵۴ (دگرگونی و صعود)",mood:"کیمیاگری صعود و ماندگاری",c:["spleen","root"],svg:"ch-32-54",lb:19,w:26,l:10,v:22,i:20,fc:"انرژی پیشرفت مالی بلندمدت.",doT:"برنامه‌ریزی بلندمدت.",dontT:"سودهای یک‌شبه.",shadow:"طمع و شتاب‌زدگی برای رسیدن به نتیجه مالی یک‌شبه",gift:"تشخیص غریزی پروژه‌های ماندگار و صعود پله‌پله به سمت ثروت"}
+  {id:"32-54",g1:54,g2:32,name:"کانال ۳۲-۵۴ (دگرگونی و صعود)",mood:"کیمیاگری صعود و ماندگاری",c:["spleen","root"],svg:"ch-32-54",lb:19,w:26,l:10,v:22,i:20,fc:"انرژی پیشرفت مالی بلندمدت.",doT:"برنامه‌ریزی بلندمدت.",dontT:"سودهای یک‌شبه.",shadow:"طمع و شتاب‌زدگی برای رسیدن به نتیجه مالی یک‌شبه",gift:"تشخیص غریزی پروژه‌های ماندگار و صعود پله‌پله به سمت ثروت"},
+  {id:"2-14",g1:2,g2:14,name:"کانال ۲-۱۴ (ضرب‌آهنگ و جهت)",mood:"جهت‌یابی درونی و نیروی حرکت به سوی مقصد",c:["g","sacral"],svg:"ch-2-14",lb:11,w:12,l:10,v:16,i:14,transitOnly:true,fc:"موج جهت و حرکت در فضا هست؛ مسیرها روشن‌تر دیده می‌شوند.",doT:"قدم برداشتن در جهت دلخواه.",dontT:"زور زدن برای جهت تحمیلی.",shadow:"گم کردن جهت و دویدن بی‌هدف",gift:"حس جهت درونی و حرکت هماهنگ با ضرب‌آهنگ زندگی"},
+  {id:"6-59",g1:6,g2:59,name:"کانال ۶-۵۹ (صمیمیت)",mood:"گرمای نزدیکی و شکستن یخ رابطه‌ها",c:["solar","sacral"],svg:"ch-6-59",lb:11,w:8,l:18,v:14,i:10,transitOnly:true,fc:"فضا برای صمیمیت و نزدیکی عاطفی گرم‌تر است.",doT:"گفتگوی صمیمی و حضور گرم.",dontT:"اجبار به نزدیکی.",shadow:"وابستگی عاطفی و مرزهای محو",gift:"صمیمیت اصیل و پیوند عمیق انسانی"},
+  {id:"16-48",g1:16,g2:48,name:"کانال ۱۶-۴۸ (موج و مهارت)",mood:"اشتیاق به مهارت و عمق تخصص",c:["throat","spleen"],svg:"ch-16-48",lb:11,w:14,l:8,v:14,i:16,transitOnly:true,fc:"انرژی تمرین و عمیق شدن در یک مهارت بالاست.",doT:"تمرین و ارائه‌ی مهارت.",dontT:"پراکنده‌کاری.",shadow:"کمال‌گرایی فلج‌کننده",gift:"مهارت عمیق و بیان استادانه"},
+  {id:"17-62",g1:17,g2:62,name:"کانال ۱۷-۶۲ (پذیرش و جزئیات)",mood:"دیدن جزئیات و بیان دقیق واقعیت",c:["ajna","throat"],svg:"ch-17-62",lb:10,w:12,l:8,v:12,i:14,transitOnly:true,fc:"ذهن جزئیات را دقیق می‌بیند و بیانشان آسان‌تر است.",doT:"دقیق‌نویسی و مرتب‌سازی.",dontT:"گیر دادن به جزئیات بی‌اهمیت.",shadow:"وسواس جزئیات و قضاوت خشک",gift:"بیان دقیق و سازمان‌دهی شفاف"},
+  {id:"18-58",g1:18,g2:58,name:"کانال ۱۸-۵۸ (داوری و اصلاح)",mood:"میل به بهتر کردن و اصلاح الگوها",c:["spleen","root"],svg:"ch-18-58",lb:11,w:12,l:8,v:14,i:14,transitOnly:true,fc:"چشم اصلاح‌گر فعال است؛ نقص‌ها دیده می‌شوند.",doT:"اصلاح یک الگوی واقعی.",dontT:"انتقاد از آدم‌ها.",shadow:"عیب‌جویی و نارضایتی همیشگی",gift:"بهبود واقعی الگوهای زندگی"},
+  {id:"19-49",g1:19,g2:49,name:"کانال ۱۹-۴۹ (حساسیت و نیاز)",mood:"حساسیت به نیازهای خود و دیگران",c:["root","solar"],svg:"ch-19-49",lb:11,w:8,l:16,v:12,i:12,transitOnly:true,fc:"نیازهای عاطفی و مادی پررنگ‌تر حس می‌شوند.",doT:"شنیدن نیاز واقعی.",dontT:"واکنش تند به طرد شدن.",shadow:"حساسیت افراطی و واکنش انفجاری",gift:"همدلی عمیق و پاسخ درست به نیاز"},
+  {id:"20-34",g1:20,g2:34,name:"کانال ۲۰-۳۴ (کاریزما)",mood:"حضور قدرتمند و اقدام در لحظه",c:["throat","sacral"],svg:"ch-20-34",lb:12,w:14,l:10,v:18,i:12,transitOnly:true,fc:"حضور و قدرت اقدام در لحظه بالاست.",doT:"اقدام فوری و حضور کامل.",dontT:"عجله‌ی بی‌فکر.",shadow:"شتاب‌زدگی و تحمیل حضور",gift:"کاریزمای طبیعی و اقدام به‌موقع"},
+  {id:"20-57",g1:20,g2:57,name:"کانال ۲۰-۵۷ (موج شهودی)",mood:"شهود لحظه‌ای و بیان غریزی",c:["throat","spleen"],svg:"ch-20-57",lb:11,w:10,l:8,v:14,i:18,transitOnly:true,fc:"شهود بدنی سریع و بیانش روان است.",doT:"اعتماد به حس لحظه.",dontT:"تحلیل بیش از حد.",shadow:"بیان تکانشی بدون مکث",gift:"دانستن غریزی در لحظه‌ی اکنون"},
+  {id:"21-45",g1:21,g2:45,name:"کانال ۲۱-۴۵ (خط پول و کنترل)",mood:"مدیریت منابع و اقتدار مادی",c:["heart","throat"],svg:"ch-21-45",lb:12,w:18,l:10,v:14,i:12,transitOnly:true,fc:"انرژی مدیریت منابع و امور مالی فعال است.",doT:"سامان دادن امور مالی.",dontT:"کنترل‌گری.",shadow:"سلطه‌طلبی و چسبیدن به کنترل",gift:"مدیریت خردمندانه‌ی منابع"},
+  {id:"25-51",g1:25,g2:51,name:"کانال ۲۵-۵۱ (آغازگری)",mood:"شوک بیدارکننده و آغاز مسیر تازه",c:["g","heart"],svg:"ch-25-51",lb:11,w:10,l:12,v:16,i:16,transitOnly:true,fc:"موج آغازگری و جسارت شروع تازه در فضاست.",doT:"شروع یک مسیر تازه.",dontT:"شوک دادن به دیگران.",shadow:"رقابت و اثبات خود با شوک",gift:"آغازگری اصیل و بیداری معنوی"},
+  {id:"29-46",g1:29,g2:46,name:"کانال ۲۹-۴۶ (کشف و تعهد)",mood:"تعهد به تجربه و کشف از راه بدن",c:["sacral","g"],svg:"ch-29-46",lb:11,w:10,l:12,v:14,i:12,transitOnly:true,fc:"انرژی تعهد و تجربه‌ی کامل یک مسیر بالاست.",doT:"متعهد شدن آگاهانه.",dontT:"بله گفتن از روی فشار.",shadow:"تعهد بیش از حد و فرسودگی",gift:"کشف عمیق از راه تجربه‌ی کامل"},
+  {id:"30-41",g1:30,g2:41,name:"کانال ۳۰-۴۱ (شناسایی و میل)",mood:"میل به تجربه‌ی تازه و شناسایی احساس",c:["solar","root"],svg:"ch-30-41",lb:11,w:8,l:16,v:14,i:12,transitOnly:true,fc:"میل به تجربه‌ی تازه و احساسات پررنگ در فضاست.",doT:"شناسایی میل واقعی.",dontT:"دنبال کردن هر هوس.",shadow:"میل سیری‌ناپذیر و ناامیدی",gift:"شناخت عمیق میل و جهت احساس"},
+  {id:"35-36",g1:35,g2:36,name:"کانال ۳۵-۳۶ (گذر و تجربه)",mood:"تشنگی تجربه و عبور از بحران",c:["throat","solar"],svg:"ch-35-36",lb:11,w:10,l:14,v:16,i:12,transitOnly:true,fc:"انرژی تجربه‌ی تازه و عبور از موج‌های عاطفی بالاست.",doT:"تجربه‌ی تازه‌ی سنجیده.",dontT:"بحران‌سازی.",shadow:"بی‌قراری و تجربه‌طلبی افراطی",gift:"خرد حاصل از تجربه و عبور سالم از بحران"},
+  {id:"39-55",g1:39,g2:55,name:"کانال ۳۹-۵۵ (احساس و روح)",mood:"موج روح و بیان احساس عمیق",c:["root","solar"],svg:"ch-39-55",lb:11,w:6,l:16,v:12,i:16,transitOnly:true,fc:"موج احساس و روح پررنگ است؛ خلاقیت بیدار می‌شود.",doT:"بیان خلاقانه‌ی احساس.",dontT:"تحریک عمدی دیگران.",shadow:"نوسان خلقی و تحریک‌پذیری",gift:"روح آزاد و بیان عمیق احساس"},
+  {id:"42-53",g1:42,g2:53,name:"کانال ۴۲-۵۳ (بلوغ و چرخه)",mood:"آغاز و پایان چرخه‌ها و بلوغ تدریجی",c:["sacral","root"],svg:"ch-42-53",lb:11,w:12,l:8,v:14,i:12,transitOnly:true,fc:"انرژی شروع چرخه‌ی تازه و به پایان رساندن کارها هست.",doT:"شروع یا بستن یک چرخه.",dontT:"نیمه‌کاره رها کردن.",shadow:"شروع‌های بی‌پایان و خستگی چرخه‌ای",gift:"بلوغ از راه کامل کردن چرخه‌ها"},
+  {id:"47-64",g1:47,g2:64,name:"کانال ۴۷-۶۴ (انتزاع و معنا)",mood:"معنا ساختن از تجربه‌های پراکنده",c:["ajna","head"],svg:"ch-47-64",lb:10,w:8,l:8,v:10,i:18,transitOnly:true,fc:"ذهن در حال معنا ساختن از تجربه‌هاست.",doT:"تأمل و نوشتن.",dontT:"فشار برای فهم فوری.",shadow:"گیجی ذهنی و نشخوار گذشته",gift:"بینش عمیق و معنای روشن از تجربه"},
+  {id:"34-57",g1:34,g2:57,name:"کانال ۳۴-۵۷ (قدرت شهودی)",mood:"قدرت بدنی همراه با شهود لحظه‌ای",c:["sacral","spleen"],svg:"ch-34-57",lb:12,w:14,l:8,v:18,i:16,transitOnly:true,fc:"قدرت و شهود بدنی همزمان فعال‌اند.",doT:"اقدام غریزی سنجیده.",dontT:"زور بدنی بی‌فکر.",shadow:"قدرت‌نمایی و واکنش تکانشی",gift:"قدرت آرام و شهود دقیق بدنی"}
 ];
 
 window.memStore = { prov: "gemini", key: window.EMBEDDED_GEMINI_KEY, decisions: "[]", bgFilter: "all", luckMode: "total" };
@@ -195,6 +212,15 @@ window.fmtH = function(h) {
     return hr === 0 ? (mn + " دقیقه دیگر") : (hr + " ساعت و " + mn + " دقیقه دیگر");
   }
   return "حدود " + Math.round(h / 24) + " روز دیگر";
+};
+
+window.__calcLongitudesOnly = function(dt) {
+  if (window.__inSpeedProbe) return null;
+  window.__inSpeedProbe = true;
+  try {
+    const pls = window.calcPlanets(dt);
+    return pls.map(p => p.lon);
+  } finally { window.__inSpeedProbe = false; }
 };
 
 window.calcPlanets = function(dt) {
@@ -246,28 +272,82 @@ window.calcPlanets = function(dt) {
     nepLon  = getTropicalLon("Neptune");
     pluLon  = getTropicalLon("Pluto");
   } else {
-    // فرمول پشتیبان در صورت عدم دسترسی به کتابخانه
-    const d26 = jd - 2461333.5;
+    // فرمول پشتیبان دقیق: عناصر مداری کپلری JPL (دقت چند دقیقه قوسی)
+    // تا اگر کتابخانه لود نشد، دروازه‌ها همچنان درست باشند.
     const qS = norm(280.459 + 0.98564736 * d);
     sLon = norm(qS + 1.915 * Math.sin(gS * r) + 0.020 * Math.sin(2 * gS * r));
     eLon = norm(sLon + 180);
-    const lM = norm(218.316 + 13.176396 * d);
-    mLon = norm(
-      lM + 6.289 * Math.sin(mM * r)
-      + 1.274 * Math.sin((2 * dM - mM) * r)
-      + 0.658 * Math.sin(2 * dM * r)
-      + 0.214 * Math.sin(2 * mM * r)
-      - 0.186 * Math.sin(gS * r)
-      - 0.114 * Math.sin(2 * fM * r)
-    );
-    mercLon = norm(226.2 + 1.18 * d26 + 4.5 * Math.sin((110 + 3.1 * d26) * r));
-    venLon  = norm(234.8 + 0.62 * d26);
-    marsLon = norm(133.4 + 0.54 * d26);
-    jupLon  = norm(142.1 + 0.095 * d26);
-    satLon  = norm(18.6 - 0.032 * d26);
-    uraLon  = norm(64.5 - 0.018 * d26);
-    nepLon  = norm(1.9 - 0.012 * d26);
-    pluLon  = norm(303.4 + 0.008 * d26);
+    // ماه: سری کوتاه‌شده‌ی Meeus (دقت حدود ۱۰ ثانیه قوسی)
+    const Lp = norm(218.3164477 + 481267.88123421 * T);
+    const Dd = norm(297.8501921 + 445267.1114034 * T);
+    const Mm = norm(357.5291092 + 35900.2902909 * T);
+    const Mp = norm(134.9633964 + 477198.8675055 * T);
+    const Ff = norm(93.2720950 + 483202.0175233 * T);
+    const E = 1 - 0.002516 * T - 0.0000074 * T * T;
+    const terms = [
+      [0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],
+      [0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
+      [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],
+      [0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],
+      [4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],
+      [2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],
+      [4,0,0,0,3994],[2,0,-3,0,3861],[2,1,-2,0,3665],[0,1,-2,0,-2689],
+      [2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],
+      [0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048]
+    ];
+    let sumL = 0;
+    for (const [a,b,c,dd,coef] of terms) {
+      const arg = (a*Dd + b*Mm + c*Mp + dd*Ff) * r;
+      const eFactor = Math.abs(b) === 1 ? E : (Math.abs(b) === 2 ? E*E : 1);
+      sumL += coef * eFactor * Math.sin(arg);
+    }
+    mLon = norm(Lp + sumL / 1000000);
+
+    // عناصر مداری: a, ȧ, e, ė, I, İ, L, L̇, ϖ, ϖ̇, Ω, Ω̇ (نرخ بر قرن)
+    const EL = {
+      earth:   [1.00000261,0.00000562,0.01671123,-0.00004392,-0.00001531,-0.01294668,100.46457166,35999.37244981,102.93768193,0.32327364,0,0],
+      mercury: [0.38709927,0.00000037,0.20563593,0.00001906,7.00497902,-0.00594749,252.25032350,149472.67411175,77.45779628,0.16047689,48.33076593,-0.12534081],
+      venus:   [0.72333566,0.00000390,0.00677672,-0.00004107,3.39467605,-0.00078890,181.97909950,58517.81538729,131.60246718,0.00268329,76.67984255,-0.27769418],
+      mars:    [1.52371034,0.00001847,0.09339410,0.00007882,1.84969142,-0.00813131,-4.55343205,19140.30268499,-23.94362959,0.44441088,49.55953891,-0.29257343],
+      jupiter: [5.20288700,-0.00011607,0.04838624,-0.00013253,1.30439695,-0.00183714,34.39644051,3034.74612775,14.72847983,0.21252668,100.47390909,0.20469106],
+      saturn:  [9.53667594,-0.00125060,0.05386179,-0.00050991,2.48599187,0.00193609,49.95424423,1222.49362201,92.59887831,-0.41897216,113.66242448,-0.28867794],
+      uranus:  [19.18916464,-0.00196176,0.04725744,-0.00004397,0.77263783,-0.00242939,313.23810451,428.48202785,170.95427630,0.40805281,74.01692503,0.04240589],
+      neptune: [30.06992276,0.00026291,0.00859048,0.00005105,1.77004347,0.00035372,-55.12002969,218.45945325,44.96476227,-0.32241464,131.78422574,-0.00508664],
+      pluto:   [39.48211675,-0.00031596,0.24882730,0.00005170,17.14001206,0.00004818,238.92903833,145.20780515,224.06891629,-0.04062942,110.30393684,-0.01183482]
+    };
+    const helio = (el) => {
+      const a = el[0] + el[1]*T, e = el[2] + el[3]*T;
+      const I = (el[4] + el[5]*T) * r;
+      const L = norm(el[6] + el[7]*T);
+      const varpi = el[8] + el[9]*T;
+      const Om = (el[10] + el[11]*T) * r;
+      const w = (varpi - (el[10] + el[11]*T)) * r; // آرگومان حضیض
+      let M = norm(L - varpi) * r;
+      if (M > Math.PI) M -= 2*Math.PI;
+      let Ea = M + e * Math.sin(M);
+      for (let k = 0; k < 6; k++) Ea = Ea - (Ea - e*Math.sin(Ea) - M) / (1 - e*Math.cos(Ea));
+      const xp = a * (Math.cos(Ea) - e);
+      const yp = a * Math.sqrt(1 - e*e) * Math.sin(Ea);
+      const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(Om), sO = Math.sin(Om), cI = Math.cos(I), sI = Math.sin(I);
+      return {
+        x: (cw*cO - sw*sO*cI)*xp + (-sw*cO - cw*sO*cI)*yp,
+        y: (cw*sO + sw*cO*cI)*xp + (-sw*sO + cw*cO*cI)*yp
+      };
+    };
+    const earthPos = helio(EL.earth);
+    const precession = 1.396971 * T; // از J2000 تا امروز (درجه)
+    const geoLon = (el) => {
+      const pp = helio(el);
+      return norm(Math.atan2(pp.y - earthPos.y, pp.x - earthPos.x) / r + precession);
+    };
+    mercLon = geoLon(EL.mercury);
+    venLon  = geoLon(EL.venus);
+    marsLon = geoLon(EL.mars);
+    jupLon  = geoLon(EL.jupiter);
+    satLon  = geoLon(EL.saturn);
+    uraLon  = geoLon(EL.uranus);
+    nepLon  = geoLon(EL.neptune);
+    pluLon  = geoLon(EL.pluto);
   }
 
   const raw = [
@@ -286,15 +366,28 @@ window.calcPlanets = function(dt) {
     {n:"پلوتو",s:"♇",l:pluLon,sp:0.008,wt:0.35,fast:false}
   ];
 
-  return raw.map(p => {
+  // سرعت واقعی هر جرم از جابه‌جایی یک‌ساعته (درجه بر روز)؛ منفی یعنی برگشت
+  const later = window.__calcLongitudesOnly
+    ? window.__calcLongitudesOnly(new Date(dt.getTime() + 3600000))
+    : null;
+  return raw.map((p, idx) => {
     const inf = deg2g(p.l);
-    const totalGateHours = (5.625 / p.sp) * 24;
-    const hoursLeft = (inf.left / p.sp) * 24;
+    let speed = p.sp;
+    if (later && later[idx] !== undefined) {
+      let diff = later[idx] - p.l;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      speed = diff * 24;
+    }
+    const absSpeed = Math.max(Math.abs(speed), 0.0005);
+    const totalGateHours = (5.625 / absSpeed) * 24;
+    const degToExit = speed >= 0 ? inf.left : (5.625 - inf.left);
+    const hoursLeft = (degToExit / absSpeed) * 24;
     const pctLeft = Math.max(4, Math.min(100, Math.round((hoursLeft / totalGateHours) * 100)));
     return {
       n: p.n, s: p.s, lon: p.l, gate: inf.gate, line: inf.line,
       h: hoursLeft, totalH: totalGateHours, pctLeft: pctLeft,
-      wt: p.wt, fast: p.fast, isMoon: Boolean(p.isMoon)
+      wt: p.wt, fast: p.fast, isMoon: Boolean(p.isMoon), speed: speed, retro: speed < 0
     };
   });
 };
@@ -710,10 +803,11 @@ function renderBodyGraph(pls, act) {
 
   if (sidebarEl) {
     sidebarEl.innerHTML = "";
-    pls.forEach((p, idx) => {
-      const isDesign = (idx % 2 === 0);
-      const rowCls = isDesign ? "pl-red" : "pl-blk";
-      sidebarEl.innerHTML += '<div class="pl-row"><span class="' + rowCls + '">' + p.s + ' ' + p.gate + '.' + p.line + '</span><span style="color:#94a3b8">' + p.n + '</span></div>';
+    pls.forEach((p) => {
+      const completesNatal = window.DB.some(c => !c.transitOnly && (c.g2 === p.gate || c.g1 === p.gate));
+      const rowCls = p.isMoon ? "pl-moon" : (completesNatal ? "pl-gold" : "pl-blk");
+      const retroMark = p.retro ? " ℞" : "";
+      sidebarEl.innerHTML += '<div class="pl-row"><span class="' + rowCls + '">' + p.s + ' ' + p.gate + '.' + p.line + retroMark + '</span><span style="color:#94a3b8">' + p.n + '</span></div>';
     });
   }
 
@@ -756,7 +850,7 @@ function renderBodyGraph(pls, act) {
       if (lineEl) {
         const lineType = (x.isMoonLock || (x.p && x.p.isMoon))
           ? "active-moon"
-          : ((x.p && x.p.wt > 1.0) ? "active-design" : "active-pers");
+          : (x.ch.transitOnly ? "active-transit" : "active-natal");
         lineEl.setAttribute("class", "ch-line " + lineType);
       }
     });
@@ -773,7 +867,8 @@ function renderBodyGraph(pls, act) {
 
     if (capEl) {
       if (act.length > 0) {
-        capEl.textContent = act.map(x => x.ch.name).join(" | ");
+        capEl.innerHTML = act.map(x => x.ch.name).join(" | ") +
+          "<br/><span style='font-size:0.66rem;color:#94a3b8'>🔵 قفل ماه • 🟡 تولد + ترانزیت • ⚪ صرفاً ترانزیتی</span>";
       } else {
         capEl.textContent = "میدان باز و آینه‌ای رفلکتور (هیچ کانالی قفل نیست)";
       }
