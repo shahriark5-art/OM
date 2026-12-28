@@ -12,6 +12,7 @@ window.BubbleHome = (function () {
     { id: "channels", icon: "🔗", label: "کانال‌ها", cls: "b-channels" },
     { id: "weather", icon: "🌦️", label: "رادار موج", cls: "b-weather" },
     { id: "lunar", icon: "🌕", label: "قطب‌نما", cls: "b-lunar" },
+    { id: "env", icon: "🌿", label: "محیط‌سنج", cls: "b-env" },
     { id: "picology", icon: "🖼️", label: "پیکولوژی", cls: "b-picology" }
   ];
   const LINKS = [
@@ -318,6 +319,11 @@ window.BubbleHome = (function () {
     if (pic && pic.src) {
       setIcon("picology", '<img class="bubble-thumb" src="' + pic.src + '" alt="" />');
       setLive("picology", "عکس لحظه");
+    }
+
+    if (window.EnvModule) {
+      const envToday = window.EnvModule.todaySummary();
+      setLive("env", envToday ? envToday.icon + " " + envToday.label + " • " + envToday.n + " ثبت امروز" : "حس بدنت را ثبت کن");
     }
 
     const speech = document.getElementById("oldmanSpeech");

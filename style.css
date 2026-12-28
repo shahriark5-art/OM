@@ -421,3 +421,36 @@ body.sheet-open { overflow: hidden; }
   .bubble, .oldman-svg, .bubble-pulse { animation: none; }
   .bubble-sheet { transition: none; }
 }
+
+/* محیط‌سنج رفلکتور */
+.b-env { width: min(88px, 24vw); height: min(88px, 24vw); left: 37%; top: 49%; background: radial-gradient(circle at 35% 28%, rgba(74,222,128,0.42), rgba(6,26,14,0.94) 72%); border-color: rgba(74,222,128,0.7); animation-delay: 0.6s; }
+.env-card { text-align: right; }
+.env-count { font-size: 0.68rem; color: #86efac; font-weight: 800; }
+.env-hint { font-size: 0.74rem; color: #94a3b8; line-height: 1.8; margin: 6px 0 4px; }
+.env-label { font-size: 0.78rem; font-weight: 900; color: #fde68a; margin: 14px 0 7px; }
+.env-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.env-chip { font-family: inherit; font-size: 0.74rem; font-weight: 800; color: #cbd5e1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16); padding: 8px 13px; border-radius: 999px; cursor: pointer; transition: all 0.2s ease; }
+.env-chip.active { background: rgba(74,222,128,0.2); border-color: #4ade80; color: #bbf7d0; box-shadow: 0 0 14px rgba(74,222,128,0.35); }
+.env-input { width: 100%; margin-top: 9px; font-family: inherit; font-size: 0.8rem; color: #f1f5f9; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 11px 14px; outline: none; }
+.env-input:focus { border-color: rgba(74,222,128,0.6); }
+.env-feelings { display: flex; gap: 7px; }
+.env-feeling { flex: 1; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 2px; border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.13); cursor: pointer; color: #cbd5e1; transition: all 0.2s ease; }
+.env-feeling span { font-size: 1.35rem; }
+.env-feeling small { font-size: 0.6rem; font-weight: 800; }
+.env-feeling.active { background: rgba(74,222,128,0.18); border-color: #4ade80; color: #bbf7d0; transform: translateY(-3px); }
+.env-save-btn { width: 100%; margin-top: 16px; font-family: inherit; font-size: 0.9rem; font-weight: 900; color: #052e16; background: linear-gradient(135deg, #86efac, #22c55e); border: none; padding: 14px; border-radius: 18px; cursor: pointer; box-shadow: 0 10px 26px rgba(34,197,94,0.35); }
+.env-save-btn:active { transform: scale(0.98); }
+.env-msg { font-size: 0.74rem; color: #86efac; font-weight: 800; text-align: center; margin-top: 9px; min-height: 1em; }
+.env-insights { margin-top: 8px; border-top: 1px dashed rgba(255,255,255,0.14); padding-top: 4px; }
+.env-bars { display: flex; align-items: flex-end; gap: 4px; height: 60px; direction: ltr; }
+.env-bar-wrap { flex: 1; display: flex; align-items: flex-end; height: 100%; }
+.env-bar { width: 100%; border-radius: 5px 5px 2px 2px; min-height: 4px; }
+.env-bars-cap { font-size: 0.64rem; color: #94a3b8; margin: 5px 0 9px; }
+.env-insight { font-size: 0.78rem; color: #cbd5e1; line-height: 1.9; }
+.env-insight.good b { color: #86efac; }
+.env-insight.bad b { color: #fda4af; }
+.env-ai-btn { width: 100%; margin-top: 12px; font-family: inherit; font-size: 0.82rem; font-weight: 900; color: #fde68a; background: rgba(245,197,107,0.13); border: 1px solid rgba(245,197,107,0.5); padding: 12px; border-radius: 16px; cursor: pointer; }
+.env-ai-out { font-size: 0.82rem; color: #e2e8f0; line-height: 2; white-space: pre-wrap; margin-top: 10px; }
+.env-entry { font-size: 0.76rem; color: #cbd5e1; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); border-radius: 14px; padding: 9px 12px; margin-bottom: 7px; line-height: 1.8; }
+.env-entry-note { color: #94a3b8; font-size: 0.72rem; }
+.env-entry-date { float: left; color: #64748b; font-size: 0.64rem; }
