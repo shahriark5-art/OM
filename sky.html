@@ -127,8 +127,8 @@
       opacity:.5;transition:opacity .3s;
     }
     .time-ring.active{opacity:1;filter:drop-shadow(0 0 7px rgba(245,197,107,.8))}
-    .pos-tc{top:-24px;left:50%;transform:translateX(-50%)}
-    .pos-tc:active{transform:translateX(-50%) scale(.93)}
+    .pos-tc-l{top:-24px;left:calc(50% - 52px)}
+    .pos-tc-r{top:-24px;left:calc(50% + 6px)}
     .icon-btn{
       position:absolute;z-index:6;width:46px;height:46px;border-radius:50%;
       border:1.5px solid rgba(148,163,184,.45);
@@ -268,7 +268,8 @@
       <div class="telescope-shell">
         <canvas id="skyCanvas"></canvas>
       </div>
-      <button id="clockBtn" class="icon-btn pos-tc" onclick="resetTime();flashTip(this)" aria-label="بازگشت به الان">🕰️<span class="tip">الان</span></button>
+      <button id="clockBtn" class="icon-btn pos-tc-l" onclick="setRingMode('time', this);flashTip(this)" aria-label="حلقه‌ی زمان">🕰️<span class="tip">حلقه: زمان</span></button>
+      <button id="zoomBtn" class="icon-btn pos-tc-r on" onclick="setRingMode('zoom', this);flashTip(this)" aria-label="حلقه‌ی بزرگ‌نمایی">🔍<span class="tip">حلقه: بزرگ‌نمایی</span></button>
       <button id="sensorToggleBtn" class="icon-btn pos-tl" onclick="toggleSensorMode();flashTip(this)" aria-label="سنسور قطب‌نما و GPS">📡<span class="tip">سنسور و GPS</span></button>
       <button class="icon-btn pos-tr on" onclick="toggleOpt('constellations', this);flashTip(this)" aria-label="صور فلکی">✨<span class="tip">صور فلکی</span></button>
       <button class="icon-btn pos-ml" onclick="this.classList.toggle('on');document.body.classList.toggle('red-mode');flashTip(this)" aria-label="حالت شب قرمز">🔴<span class="tip">حالت شب قرمز</span></button>
@@ -308,6 +309,7 @@
       fovDeg: 62,
       timeOffsetH: 0,
       guideMoon: false,
+      ringMode: 'zoom',
       opts: {
         constellations: true,
         labels: true,
@@ -893,37 +895,6 @@
       requestAnimationFrame(drawFrame);
     }
 
-    // حلقه‌ی بزرگ‌نمایی دور پنجره: ساعت‌گرد = بزرگ‌تر، پادساعت‌گرد = کوچک‌تر
-    (function zoomRing() {
-      const shell = document.querySelector(".telescope-shell");
-      let active = null, lastAng = 0, rot = 0;
-      function angOf(e) {
-        const r = shell.getBoundingClientRect();
-        return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
-      }
-      shell.addEventListener("pointerdown", e => {
-        if (e.target === canvas) return;
-        active = e.pointerId; lastAng = angOf(e);
-        shell.setPointerCapture(e.pointerId);
-        e.preventDefault();
-      });
-      shell.addEventListener("pointermove", e => {
-        if (active !== e.pointerId) return;
-        const a = angOf(e);
-        let d = a - lastAng;
-        if (d > Math.PI) d -= Math.PI * 2;
-        if (d < -Math.PI) d += Math.PI * 2;
-        lastAng = a;
-        rot += d * 180 / Math.PI;
-        shell.style.setProperty("--ring-rot", rot + "deg");
-        state.fovDeg = Math.max(18, Math.min(100, state.fovDeg - d * 38));
-        const note = document.getElementById("statusNote");
-        if (note) note.textContent = "بزرگ‌نمایی: میدان دید " + Math.round(state.fovDeg) + "°";
-      });
-      ["pointerup", "pointercancel"].forEach(ev =>
-        shell.addEventListener(ev, e => { if (active === e.pointerId) active = null; }));
-    })();
-
     // حلقه‌ی زمان دور قاب: ساعت‌گرد = آینده، پادساعت‌گرد = گذشته
     (function timeRingGesture() {
       const ring = document.getElementById("timeRing");
@@ -947,13 +918,19 @@
         lastAng = a;
         rot += d * 180 / Math.PI;
         ring.style.setProperty("--time-rot", rot + "deg");
-        state.timeOffsetH = Math.max(-12, Math.min(12, state.timeOffsetH + d * 2.2));
-        const now = performance.now();
-        if (now - refreshT > 180) { refreshT = now; setTimeOffset(state.timeOffsetH); }
+        if (state.ringMode === "zoom") {
+          state.fovDeg = Math.max(18, Math.min(100, state.fovDeg - d * 38));
+          const note = document.getElementById("statusNote");
+          if (note) note.textContent = "بزرگ‌نمایی: میدان دید " + Math.round(state.fovDeg) + "°";
+        } else {
+          state.timeOffsetH = Math.max(-12, Math.min(12, state.timeOffsetH + d * 2.2));
+          const now = performance.now();
+          if (now - refreshT > 180) { refreshT = now; setTimeOffset(state.timeOffsetH); }
+        }
       });
       ["pointerup", "pointercancel"].forEach(ev =>
         ring.addEventListener(ev, e => {
-          if (active === e.pointerId) { active = null; setTimeOffset(state.timeOffsetH); }
+          if (active === e.pointerId) { active = null; if (state.ringMode === "time") setTimeOffset(state.timeOffsetH); }
         }));
     })();
 
@@ -1071,10 +1048,8 @@
     function setTimeOffset(h) {
       state.timeOffsetH = Math.max(-12, Math.min(12, h));
       const ring = document.getElementById("timeRing");
-      const clock = document.getElementById("clockBtn");
       const off = Math.abs(state.timeOffsetH) > 0.01;
       if (ring) ring.classList.toggle("active", off);
-      if (clock) clock.classList.toggle("on", off);
       const note = document.getElementById("statusNote");
       if (note) note.textContent = off
         ? "آسمان " + (state.timeOffsetH > 0 ? "+" : "−") + Math.abs(state.timeOffsetH).toLocaleString("fa-IR") + " ساعت از الان؛ ساعت بالای پنجره تو را برمی‌گرداند."
@@ -1082,6 +1057,21 @@
       cachedSky = computeSkyObjects(); refreshBg();
     }
     function resetTime() { setTimeOffset(0); }
+    function setRingMode(mode, btn) {
+      if (mode === "time" && state.ringMode === "time" && Math.abs(state.timeOffsetH) > 0.01) {
+        resetTime();
+        return;
+      }
+      state.ringMode = mode;
+      document.getElementById("clockBtn").classList.toggle("on", mode === "time");
+      document.getElementById("zoomBtn").classList.toggle("on", mode === "zoom");
+      const ring = document.getElementById("timeRing");
+      if (ring) ring.classList.toggle("active", mode === "time" && Math.abs(state.timeOffsetH) > 0.01);
+      const note = document.getElementById("statusNote");
+      if (note) note.textContent = mode === "time"
+        ? "حلقه‌ی چرخان حالا زمان را جلو و عقب می‌برد؛ دوباره ساعت را بزن تا به الان برگردی."
+        : "حلقه‌ی چرخان حالا بزرگ‌نمایی است؛ ساعت‌گرد بزرگ‌تر، پادساعت‌گرد کوچک‌تر.";
+    }
     function centerOnMoon() {
       const m = cachedSky.planets.find(p => p.key === "Moon");
       if (!m) return;
