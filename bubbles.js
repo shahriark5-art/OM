@@ -162,7 +162,6 @@ window.BubbleHome = (function () {
     sky.innerHTML = `
       <div class="oldman-wrap" onclick="location.href='oracle.html'" title="گفتگو با پیرمرد">
         ${oldmanSvg()}
-        <div class="oldman-speech" id="oldmanSpeech">سلام شهریار؛ موج امروز را با هم می‌خوانیم.</div>
       </div>
       ${PANELS.map(b => bubbleHtml(b)).join("")}
       <div class="bubble-link-row">${LINKS.map(linkBubbleHtml).join("")}</div>`;
@@ -411,16 +410,28 @@ window.BubbleHome = (function () {
     const speech = document.getElementById("oldmanSpeech");
     if (speech && lk && moon) {
       const theme = (window.GATE_THEMES && window.GATE_THEMES[moon.gate]) || "";
-      const line = lk.total >= 80
-        ? "موج کمیابی آمده شهریار؛ امروز روز برداشتن گام است."
+      const hour = new Date().getHours();
+      const greet = hour < 5 ? "نیمه‌شب بیداری شهریار" : hour < 11 ? "صبحت بخیر شهریار"
+        : hour < 15 ? "ظهرت بخیر شهریار" : hour < 19 ? "عصرت بخیر شهریار" : "شبت بخیر شهریار";
+      const bandLines = lk.total >= 80
+        ? ["موج کمیابی آمده؛ امروز روز برداشتن گام است.", "آسمان با تو هم‌صداست؛ آنچه را مدت‌ها نگه داشتی رها کن."]
         : lk.total >= 65
-          ? "جریان موافق است؛ با آرامش پیش برو."
+          ? ["جریان موافق است؛ با آرامش پیش برو.", "باد در بادبان توست؛ کارهای مهم را امروز جلو بینداز."]
           : lk.total >= 45
-            ? "امروز روز تعادل و مشاهده است" + (theme ? "؛ ماه در «" + theme + "»" : "") + "."
+            ? ["امروز روز تعادل و مشاهده است.", "نه شتاب، نه توقف؛ ریتم خودت را نگه دار."]
             : lk.total >= 30
-              ? "اصطکاک محسوس است؛ شتاب نکن، ببین و بشنو."
-              : "منطقه‌ی سکوت است؛ استراحت کن، پاسخ در خلوت می‌آید.";
-      if (speech.textContent !== line) speech.textContent = line;
+              ? ["اصطکاک محسوس است؛ شتاب نکن، ببین و بشنو.", "این موج مال تو نیست؛ صبر کن تا بگذرد."]
+              : ["منطقه‌ی سکوت است؛ استراحت کن، پاسخ در خلوت می‌آید.", "امروز روز نگرفتن تصمیم‌های بزرگ است؛ فقط نمونه‌برداری کن."];
+      const lines = [greet + "؛ " + bandLines[0], bandLines[1]];
+      if (theme) lines.push("ماه امروز در «" + theme + "» است؛ رنگ روز همین است.");
+      if (moonLock) lines.push("قفل ماه برقرار است؛ کانال جامعه و توافق روشن شده.");
+      lines.push("آمپر شانس روی " + lk.total + "٪ است؛ " + (lk.total >= 65 ? "موج را بگیر." : lk.total >= 45 ? "موج ملایم است." : "موج را فقط تماشا کن."));
+      const idxLine = Math.floor(Date.now() / 45000) % lines.length;
+      const line = lines[idxLine];
+      if (speech.textContent !== line) {
+        speech.style.opacity = "0";
+        setTimeout(() => { speech.textContent = line; speech.style.opacity = "1"; }, 350);
+      }
     }
   }
 

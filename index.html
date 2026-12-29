@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="پیرمرد">
   
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-  <link rel="stylesheet" href="style.css?v=3.3" />
+  <link rel="stylesheet" href="style.css?v=3.4" />
   <style>
     .komax-fab-wrap {
       display: flex;
@@ -54,14 +54,7 @@
 <body>
   <div class="cosmic-dust"></div>
   <div class="wrap">
-    <header class="mini-head">
-      <div class="logo">OLDMAN <span class="logo-ver">v2.0</span></div>
-      <div class="mini-head-meta">
-        <span>شهریار • رفلکتور ۶/۲</span>
-        <span id="clockDisplay">--:--</span>
-        <button type="button" class="head-icon-btn" aria-label="بروزرسانی" onclick="runApp(true)">🔄</button>
-      </div>
-    </header>
+    <div class="speech-frame"><span class="speech-moon">🌙</span><span id="oldmanSpeech">سلام شهریار؛ موج امروز را با هم می‌خوانیم.</span></div>
 
     <!-- آسمان حباب‌ها: صفحه‌ی اصلی -->
     <main id="bubbleSky" class="bubble-sky" aria-label="بخش‌های برنامه"></main>
@@ -346,7 +339,7 @@
   <script src="env.js?v=2.1"></script>
   <script src="condition.js?v=2.2"></script>
   <script src="mandala.js?v=1.1"></script>
-  <script src="bubbles.js?v=2.9"></script>
+  <script src="bubbles.js?v=3.0"></script>
   <script>
     const origRunApp = window.runApp;
     window.runApp = function(resetDeep) {
