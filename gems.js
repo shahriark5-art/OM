@@ -5,7 +5,10 @@ window.GemTalismanModule = (function () {
   let currentIntent = "auto";
   let isBusy = false;
 
-  const HISTORY_KEY = "oldman_gem_daily_history_v2";
+  const HISTORY_KEY = "oldman_gem_daily_history_v3";
+  const LOCK_KEY = "oldman_gem_daily_lock_v1";
+  const FEEL_KEY = "oldman_gem_feel_v1";
+  let aiOutputCache = "";
 
   // حاکم سنتی روزهای هفته (۰ = یکشنبه ... ۶ = شنبه)
   const DAY_RULERS = [
@@ -280,7 +283,7 @@ window.GemTalismanModule = (function () {
       if (hist[todayKey] === gemId) return;
       hist[todayKey] = gemId;
       // فقط ۷ روز اخیر نگه داشته شود
-      const keys = Object.keys(hist).sort().slice(-7);
+      const keys = Object.keys(hist).sort().slice(-60);
       const trimmed = {};
       keys.forEach((k) => { trimmed[k] = hist[k]; });
       localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
@@ -289,8 +292,8 @@ window.GemTalismanModule = (function () {
 
   function getRecentCooldownPenalty(gemId, now) {
     const hist = loadHistory();
-    const penalties = [18, 10, 5]; // دیروز: ۱۸- | پریروز: ۱۰- | ۳ روز پیش: ۵-
-    for (let i = 1; i <= 3; i++) {
+    const penalties = [30, 18, 10, 5]; // دیروز تا ۴ روز پیش
+    for (let i = 1; i <= 4; i++) {
       const prev = new Date(now.getTime() - i * 86400000);
       const key = getDateKey(prev);
       if (hist[key] === gemId) {
@@ -301,7 +304,7 @@ window.GemTalismanModule = (function () {
   }
 
   // موتور امتیازدهی متوازن، نجومی و ضدِ تکرار برای هر ۱۴ انگشتر
-  function rankGemsForMoment(now, pls, act, lk, intent) {
+  function rankGemsForMoment(now, pls, act, lk, intent, skipWrite) {
     const dt = now instanceof Date ? now : new Date();
     const moon = pls && pls[2] ? pls[2] : { gate: 1, line: 1, lon: 0 };
     const moonLon = typeof moon.lon === "number" ? ((moon.lon % 360) + 360) % 360 : 0;
@@ -417,10 +420,16 @@ window.GemTalismanModule = (function () {
       const harmonicWave = ((moon.gate * 7 + dayOfYear * 5 + g.id * 11) % 15);
       score += harmonicWave;
 
-      // ۸. ضریب ضدِ تکرار در حالت خودکار (جلوگیری از قفل شدن روی ۲–۳ سنگ)
+      // ۸. ضدِ تکرار + چرخش عادلانه: سنگ‌های کم‌انتخاب‌شده پاداش می‌گیرند
       if (intent === "auto") {
-        const penalty = getRecentCooldownPenalty(g.id, dt);
-        score -= penalty;
+        score -= getRecentCooldownPenalty(g.id, dt);
+        const hist = loadHistory();
+        const recentKeys = Object.keys(hist).sort().slice(-28);
+        const timesPicked = recentKeys.filter(k => hist[k] === g.id).length;
+        const expected = recentKeys.length / GEMS.length;
+        score += Math.max(0, Math.min(26, (expected - timesPicked) * 7));
+        // خنثی‌سازی مزیت سنگ‌های سه‌سیاره‌ای
+        score -= Math.max(0, g.planets.length - 2) * 5;
       }
 
       return { gem: g, score, reasons };
@@ -429,7 +438,7 @@ window.GemTalismanModule = (function () {
     scored.sort((a, b) => b.score - a.score);
 
     // ثبت انتخاب امروز برای جلوگیری از تکرار فردا (فقط در حالت خودکار)
-    if (intent === "auto" && scored[0]) {
+    if (intent === "auto" && scored[0] && !skipWrite) {
       saveTodaySelection(getDateKey(dt), scored[0].gem.id);
     }
 
@@ -447,7 +456,7 @@ window.GemTalismanModule = (function () {
     }
 
     // تبدیل امتیاز به درصد خوانا
-    const matchPct = Math.max(68, Math.min(99, Math.round(62 + (primary.score / 115) * 37)));
+    const matchPct = Math.max(38, Math.min(97, Math.round(42 + (primary.score - 50) * 0.85)));
 
     return {
       primary,
@@ -458,6 +467,81 @@ window.GemTalismanModule = (function () {
       matchPct
     };
   }
+
+
+  function dayAnchor(dateKey) {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    return new Date(y, m - 1, d, 8, 0, 0);
+  }
+  function skyAt(dt) {
+    window.__inSpeedProbe = true;
+    let pls;
+    try { pls = window.calcPlanets(dt); } finally { window.__inSpeedProbe = false; }
+    const act = window.collectActiveChannels ? window.collectActiveChannels(pls) : [];
+    const lk = window.calcGalacticLuck ? window.calcGalacticLuck(pls, act, dt) : { total: 55, wealth: 55, love: 55, action: 55 };
+    return { pls, act, lk };
+  }
+  function getDailyLock(now) {
+    const todayKey = getDateKey(now);
+    try {
+      const lock = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
+      if (lock && lock.date === todayKey) return lock;
+    } catch (e) {}
+    const anchor = dayAnchor(todayKey);
+    const sky = skyAt(anchor);
+    const ranked = rankGemsForMoment(anchor, sky.pls, sky.act, sky.lk, "auto");
+    const lock = {
+      date: todayKey, gemId: ranked.primary.gem.id,
+      score: ranked.primary.score, matchPct: ranked.matchPct,
+      reasons: ranked.primary.reasons
+    };
+    try { localStorage.setItem(LOCK_KEY, JSON.stringify(lock)); } catch (e) {}
+    saveTodaySelection(todayKey, lock.gemId);
+    return lock;
+  }
+  function tomorrowPreview(now) {
+    const tomorrow = new Date(now.getTime() + 86400000);
+    const key = getDateKey(tomorrow);
+    const anchor = dayAnchor(key);
+    const sky = skyAt(anchor);
+    const ranked = rankGemsForMoment(anchor, sky.pls, sky.act, sky.lk, "auto", true);
+    return ranked.primary.gem;
+  }
+  window.logGemFeeling = function (ev, gemId, feeling) {
+    if (ev) ev.stopPropagation();
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(FEEL_KEY) || "[]"); } catch (e) {}
+    list.push({ ts: Date.now(), date: getDateKey(new Date()), gemId, feeling });
+    try { localStorage.setItem(FEEL_KEY, JSON.stringify(list.slice(-400))); } catch (e) {}
+    if (window.OLDMAN_STATE) update(window.OLDMAN_STATE.now, window.OLDMAN_STATE.pls, window.OLDMAN_STATE.act, window.OLDMAN_STATE.lk);
+  };
+  function gemFeelStats() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(FEEL_KEY) || "[]"); } catch (e) {}
+    const by = {};
+    list.forEach(e => {
+      if (!by[e.gemId]) by[e.gemId] = { gemId: e.gemId, charged: 0, neutral: 0, drained: 0 };
+      by[e.gemId][e.feeling]++;
+    });
+    return { list, stats: Object.values(by) };
+  }
+  window.askGemPattern = async function (ev) {
+    if (ev) ev.stopPropagation();
+    const outBox = document.getElementById("gemAiOutputBox");
+    if (!outBox) return;
+    const { list, stats } = gemFeelStats();
+    if (list.length < 5) { outBox.style.display = "block"; outBox.textContent = "هنوز داده کم است؛ چند حس دیگر ثبت کن."; return; }
+    outBox.style.display = "block";
+    outBox.textContent = "پیرمرد جواهرشناس دارد حافظه‌ی نگین‌هایت را می‌خواند…";
+    const nameOf = id => (GEMS.find(g => g.id === id) || {}).short || id;
+    const lines = stats.map(x => nameOf(x.gemId) + ": شارژ " + x.charged + "، خنثی " + x.neutral + "، تخلیه " + x.drained).join("\n");
+    const res = await callGemAI(
+      "تو «پیرمرد جواهرشناس» هستی و به شهریار، رفلکتور ۶/۲، مشاوره می‌دهی. فارسی روان و گرم بنویس.",
+      "ثبت حس شهریار با هر نگین:\n" + lines + "\n\nبگو کدام سنگ واقعاً با او هماهنگ‌تر است، کدام را کمتر بپوشد و یک نکته‌ی عملی برای چرخش انگشترهایش بده. کوتاه و صمیمی."
+    );
+    aiOutputCache = res.ok ? res.text.replace(/\n/g, "<br/>") : ("⚠️ " + (res.error || "خطا"));
+    outBox.innerHTML = aiOutputCache;
+  };
 
   window.toggleGemDrawer = function () {
     const dr = document.getElementById("gemDrawerBox");
@@ -552,9 +636,10 @@ window.GemTalismanModule = (function () {
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/\n/g, "<br/>");
-      outBox.innerHTML =
+      aiOutputCache =
         '<div style="font-size:0.7rem;color:#7dd3fc;font-weight:800;margin-bottom:5px">✨ نسخه جواهرشناس (' + aiRes.source + '):</div>' +
         safeHtml;
+      outBox.innerHTML = aiOutputCache;
     } else {
       outBox.innerHTML =
         '<span style="color:#fca5a5">⚠️ ' + (aiRes.error || "خطا در ارتباط با هوش مصنوعی") + '</span>';
@@ -572,13 +657,27 @@ window.GemTalismanModule = (function () {
     const drawerEl = document.getElementById("gemDrawerBox");
     const wasOpen = true; // داخل پنل حبابی، جزئیات نگین از همان اول باز است
 
-    const ranked = rankGemsForMoment(now, pls, act, lk, currentIntent);
-    const top = ranked.primary.gem;
+    const ranked = rankGemsForMoment(now, pls, act, lk, currentIntent, true);
+    let top = ranked.primary.gem;
+    let topReasons = ranked.primary.reasons;
+    let topPct = ranked.matchPct;
+    if (currentIntent === "auto") {
+      const lock = getDailyLock(now instanceof Date ? now : new Date());
+      const lockedGem = GEMS.find(g => g.id === lock.gemId);
+      if (lockedGem) {
+        top = lockedGem;
+        topReasons = lock.reasons || topReasons;
+        topPct = lock.matchPct || topPct;
+      }
+    }
+    const tomorrowGem = currentIntent === "auto" ? tomorrowPreview(now instanceof Date ? now : new Date()) : null;
+    const feelStats = gemFeelStats();
     window.__gemPrimary = { short: top.short, color: top.color, icon: top.icon, finger: top.finger };
-    const sec = ranked.secondary.gem;
+    const sec = ranked.secondary.gem.id === top.id ? ranked.primary.gem : ranked.secondary.gem;
+    const secReason = (ranked.secondary.reasons && ranked.secondary.reasons[0]) || "پوشش موج لحظه‌ای آسمان";
     const avd = ranked.avoid;
-    const reasonText = ranked.primary.reasons.length > 0
-      ? ranked.primary.reasons.slice(0, 3).join(" • ")
+    const reasonText = topReasons.length > 0
+      ? topReasons.slice(0, 3).join(" • ")
       : "تنظیم‌کننده ارتعاش نقره و ماه با هاله امروز شما";
 
     container.innerHTML =
@@ -586,7 +685,7 @@ window.GemTalismanModule = (function () {
         '<div class="gem-compact-row">' +
           '<div class="gem-orb-badge" style="background:radial-gradient(circle at 30% 30%, #fff, ' + top.color + ' 65%, #020617)">' + top.icon + '</div>' +
           '<div class="gem-main-info">' +
-            '<div class="gem-top-label"><span>💍 نگین منتخب ' + ranked.dayInfo.name + '</span><span>• هم‌فرکانسی ' + ranked.matchPct + '%</span></div>' +
+            '<div class="gem-top-label"><span>💍 نگین ثابت ' + ranked.dayInfo.name + '</span><span>• هم‌فرکانسی ' + topPct + '%</span></div>' +
             '<div class="gem-selected-title" style="color:' + top.color + '">' + top.name + '</div>' +
           '</div>' +
           '' +
@@ -616,17 +715,24 @@ window.GemTalismanModule = (function () {
             '<div class="gem-mini-card">' +
               '<div style="color:#4ade80;font-weight:800">💍 نگین مکمل امروز:</div>' +
               '<div style="color:#fff;font-weight:700;margin-top:2px">' + sec.icon + ' ' + sec.short + '</div>' +
-              '<div style="color:#94a3b8;font-size:0.66rem">سیاره: ' + sec.planets.join("، ") + '</div>' +
+              '<div style="color:#94a3b8;font-size:0.66rem">' + secReason + '</div>' +
             '</div>' +
             '<div class="gem-mini-card">' +
               '<div style="color:#fca5a5;font-weight:800">⏸️ امروز استراحت کند:</div>' +
               '<div style="color:#fff;font-weight:700;margin-top:2px">' + avd.icon + ' ' + avd.short + '</div>' +
-              '<div style="color:#94a3b8;font-size:0.66rem">پرهیز از تداخل فرکانسی</div>' +
+              '<div style="color:#94a3b8;font-size:0.66rem">کمترین هم‌فرکانسی با موج امروز</div>' +
             '</div>' +
           '</div>' +
 
+          (tomorrowGem ? '<div style="font-size:0.72rem;color:#bae6fd;margin-bottom:8px">🌅 پیش‌نمایش نگین فردا: <b>' + tomorrowGem.icon + ' ' + tomorrowGem.short + '</b></div>' : '') +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:0.72rem;color:#cbd5e1"><span>حس امروزت با این نگین:</span>' +
+            '<button class="gem-intent-btn" style="flex:0 0 auto;padding:6px 12px" onclick="window.logGemFeeling(event,' + top.id + ',\'charged\')">✨ شارژ</button>' +
+            '<button class="gem-intent-btn" style="flex:0 0 auto;padding:6px 12px" onclick="window.logGemFeeling(event,' + top.id + ',\'neutral\')">〰️ خنثی</button>' +
+            '<button class="gem-intent-btn" style="flex:0 0 auto;padding:6px 12px" onclick="window.logGemFeeling(event,' + top.id + ',\'drained\')">🪫 تخلیه</button>' +
+            (feelStats.list.length >= 5 ? '<button class="gem-intent-btn" style="flex:0 0 auto;padding:6px 12px" onclick="window.askGemPattern(event)">🧙‍♂️ حافظه‌ی نگین‌ها (' + feelStats.list.length + ')</button>' : '<span style="color:#64748b">(' + feelStats.list.length + ' ثبت)</span>') +
+          '</div>' +
           '<button id="gemAiAskBtn" class="gem-ai-btn" onclick="window.askGemAIOracle(event)">🔮 استخاره و تحلیل عمیق نگین امروز با هوش مصنوعی</button>' +
-          '<div id="gemAiOutputBox" class="gem-ai-output"></div>' +
+          '<div id="gemAiOutputBox" class="gem-ai-output"' + (aiOutputCache ? ' style="display:block"' : '') + '>' + aiOutputCache + '</div>' +
         '</div>' +
       '</div>';
   }
