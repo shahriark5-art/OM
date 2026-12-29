@@ -1359,6 +1359,12 @@ function renderLunarDecisions() {
     const capEl = document.getElementById("capText");
 
     if (bgBox) bgBox.classList.add("supernova-active");
+    const mdBox = document.getElementById("mandalaBox");
+    if (mdBox) mdBox.classList.add("supernova-active");
+    if (navigator.vibrate) { try { navigator.vibrate([60,80,60,80,120]); } catch(e) {} }
+    window.__cosmicVibeTimer = setInterval(() => {
+      if (navigator.vibrate) { try { navigator.vibrate([35,120,35]); } catch(e) {} }
+    }, 2400);
 
     if (filterRow) {
       filterRow.style.display = "none";
@@ -1391,6 +1397,10 @@ function renderLunarDecisions() {
     const capEl = document.getElementById("capText");
 
     if (bgBox) bgBox.classList.remove("supernova-active");
+    const mdBox2 = document.getElementById("mandalaBox");
+    if (mdBox2) mdBox2.classList.remove("supernova-active");
+    if (window.__cosmicVibeTimer) { clearInterval(window.__cosmicVibeTimer); window.__cosmicVibeTimer = null; }
+    if (navigator.vibrate) { try { navigator.vibrate(0); } catch(e) {} }
     if (filterRow) filterRow.style.display = "flex";
     if (starBadge) starBadge.remove();
 
@@ -1420,7 +1430,7 @@ function renderLunarDecisions() {
   }
 
   function setupSensors() {
-    const bgBox = document.querySelector(".bg-box");
+    const bgBox = document.getElementById("mandalaBox") || document.querySelector(".bg-box");
     if (!bgBox || document.getElementById("ritualSensorL")) return;
 
     const sLeft = document.createElement("div");

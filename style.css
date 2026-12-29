@@ -569,3 +569,28 @@ body.sheet-open { overflow: hidden; }
   display:grid;grid-template-columns:1fr 1fr;column-gap:16px;
 }
 .bodygraph-container .pl-row{padding:3px 0}
+
+
+/* ===== اتصال کهکشانی روی ماندالا ===== */
+#mandalaBox{position:relative}
+.ritual-sensor-left,.ritual-sensor-right{
+  width:64px;height:64px;top:50%;transform:translateY(-50%);opacity:1;z-index:40;
+  background:radial-gradient(circle,rgba(253,230,138,.95) 0%,rgba(245,197,107,.55) 45%,rgba(56,189,248,.18) 75%,transparent 82%);
+  box-shadow:0 0 22px rgba(245,197,107,.75),inset 0 0 14px rgba(255,255,255,.7);
+  border:1.5px solid rgba(253,230,138,.85);
+  animation:cosmicOrb 2.8s ease-in-out infinite;
+}
+.ritual-sensor-left{left:-8px}
+.ritual-sensor-right{right:-8px}
+@keyframes cosmicOrb{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+.ritual-sensor-left.active-touch,.ritual-sensor-right.active-touch{
+  background:radial-gradient(circle,#fff 0%,rgba(253,230,138,.95) 40%,rgba(245,158,11,.6) 70%,transparent 85%);
+  box-shadow:0 0 44px rgba(245,197,107,1),0 0 90px rgba(56,189,248,.7);
+}
+#mandalaBox.supernova-active .mandala-svg{animation:mdBreathe 4s ease-in-out infinite}
+@keyframes mdBreathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.025);filter:brightness(1.3)}}
+#mandalaBox.supernova-active .md-gate circle{fill:#fde68a !important;filter:drop-shadow(0 0 6px #f5c56b)}
+#mandalaBox.supernova-active .md-gate-num{fill:#92400e !important}
+#mandalaBox.supernova-active .md-center circle{filter:drop-shadow(0 0 12px #f5c56b)}
+#mandalaBox.supernova-active line{stroke:#fbbf24 !important;stroke-width:4.5 !important;filter:drop-shadow(0 0 7px #f59e0b)}
+#mandalaBox.supernova-active polygon{stroke:rgba(245,197,107,.75) !important}
