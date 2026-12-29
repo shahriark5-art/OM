@@ -794,6 +794,7 @@ window.isSupernovaActiveGlobal = false;
 
 function renderBodyGraph(pls, act) {
   if (window.isSupernovaActiveGlobal) return;
+  if (window.renderMandala) window.renderMandala(pls, act);
 
   setupInteractiveCenters();
   const mode = window.getStore("bgFilter", "all");

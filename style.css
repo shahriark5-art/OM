@@ -534,3 +534,27 @@ body.sheet-open { overflow: hidden; }
 .bodygraph-container svg.bg{width:min(238px,72vw)}
 .bodygraph-container .cap{font-size:.78rem; line-height:1.9}
 .bodygraph-container .bg-filter-row{margin:2px 0 4px}
+
+/* ===== ماندالای بدن ===== */
+#mandalaBox{width:min(340px,92vw);margin:0 auto}
+.mandala-svg{width:100%;height:auto;border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.md-gate{cursor:pointer}
+.md-gate-num{font-size:8.5px;font-weight:800;text-anchor:middle;fill:#fff;pointer-events:none}
+.md-gate-num.dark{fill:#92400e}
+.md-center{cursor:pointer}
+.md-center-name{font-size:10.5px;font-weight:700;text-anchor:middle;fill:#94a3b8;pointer-events:none}
+.md-center-name.dark{fill:#08201f}
+.md-pulse{animation:mdPulse 2.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes mdPulse{0%,100%{opacity:.10}50%{opacity:.26}}
+.md-flow{stroke-dasharray:7 5;animation:mdFlow 1.6s linear infinite}
+@keyframes mdFlow{to{stroke-dashoffset:-24}}
+.mandala-time{display:flex;align-items:center;gap:8px;width:min(340px,92vw);margin:10px auto 2px;font-size:.72rem;color:#99f6e4}
+.mandala-time input[type=range]{flex:1;accent-color:#2dd4bf}
+.mandala-time b{color:#fde68a;min-width:52px;text-align:center}
+.mandala-info{width:min(340px,92vw);margin:6px auto 0;text-align:center;font-size:.82rem;line-height:1.9;color:#fef3c7;
+  background:rgba(245,197,107,.10);border:1px solid rgba(245,197,107,.4);border-radius:13px;padding:7px 10px}
+.mandala-info .md-sub{font-size:.7rem;color:#99f6e4}
+.bodygraph-container{background:linear-gradient(180deg,#08201f,#04100f)}
+.bodygraph-container .bg-top-meta{color:#99f6e4;border-bottom-color:rgba(153,246,228,.18)}
+.bodygraph-container .bg-user-info b{color:#f5c56b}
+.bodygraph-container .cap{color:#fde68a}
