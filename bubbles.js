@@ -407,33 +407,113 @@ window.BubbleHome = (function () {
       setLive("condition", cond.borrowed + " مرکز روشن" + (cond.checked ? " • " + cond.checked + " تشخیص امروز" : ""));
     }
 
+    // ---------- موتور پیام پیرمرد: محلی + هوش مصنوعی ساعتی ----------
+    updateSpeech(lk, moon, act, centers, moonLock, decisions);
+  }
+
+  const REFLECTOR_WISDOM = [
+    "تو آینه‌ای شهریار؛ هرچه امروز در دیگران می‌بینی، نقشه‌ی محیط توست نه حکم تو.",
+    "رفلکتور تصمیم را نمی‌گیرد، تصمیم در او رسوب می‌کند؛ عجله دشمن وضوح توست.",
+    "شگفتی نشانه‌ی راه درست توست و ناامیدی نشانه‌ی محیط اشتباه؛ به هر دو گوش بده.",
+    "تو برای نمونه‌برداری از جهان ساخته شده‌ای، نه برای چسبیدن به یک هویت ثابت.",
+    "خط ششم تو از بام زندگی نگاه می‌کند؛ الگوها را می‌بینی که دیگران درگیرشان‌اند.",
+    "خلوت برای تو تجمل نیست، نیاز است؛ در تنهایی دوباره خودت می‌شوی.",
+    "هیچ مرکزی در تو تعریف نشده، یعنی همه‌ی جهان از تو عبور می‌کند؛ انتخاب محیط، انتخاب سرنوشت است.",
+    "ماه ساعت درونی توست؛ هر تصمیم بزرگ را یک چرخه‌ی کامل ماه مزه کن.",
+    "ناامیدی امروز شاید فقط خستگی محیط باشد، نه حقیقت زندگی‌ات.",
+    "تو داور بی‌طرف میدان انسانی؛ قضاوتت وقتی ارزش دارد که خودت را قاطی بازی نکنی."
+  ];
+
+  let speechPool = [], speechIdx = 0, speechTimer = null, aiLines = [];
+
+  function buildSpeechPool(lk, moon, act, centers, moonLock, decisions) {
+    const hour = new Date().getHours();
+    const greet = hour < 5 ? "نیمه‌شب بیداری شهریار" : hour < 11 ? "صبحت بخیر شهریار"
+      : hour < 15 ? "ظهرت بخیر شهریار" : hour < 19 ? "عصرت بخیر شهریار" : "شبت بخیر شهریار";
+    const theme = (window.GATE_THEMES && moon && window.GATE_THEMES[moon.gate]) || "";
+    const pool = [];
+    const band = lk.total >= 80 ? ["موج کمیابی آمده؛ امروز روز برداشتن گام است.", "آسمان با تو هم‌صداست؛ آنچه را نگه داشتی رها کن."]
+      : lk.total >= 65 ? ["جریان موافق است؛ کارهای مهم را امروز جلو بینداز.", "باد در بادبان توست؛ با آرامش پیش برو."]
+      : lk.total >= 45 ? ["روز تعادل و مشاهده است؛ نه شتاب، نه توقف.", "ریتم خودت را نگه دار، موج ملایم است."]
+      : lk.total >= 30 ? ["اصطکاک محسوس است؛ این موج مال تو نیست، صبر کن بگذرد.", "شتاب نکن؛ امروز ببین و بشنو."]
+      : ["منطقه‌ی سکوت است؛ پاسخ در خلوت می‌آید.", "امروز فقط نمونه‌برداری کن، تصمیم بزرگ نگیر."];
+    pool.push(greet + "؛ " + band[0], band[1]);
+    if (theme) pool.push("ماه در «" + theme + "» است؛ رنگ امروز همین است، با همین رنگ نگاه کن.");
+    if (moon) pool.push("ماه در دروازه‌ی " + moon.gate + " خط " + (moon.line || "") + "؛ " + (theme ? "تم «" + theme + "» را در آدم‌های امروز ببین." : "به رنگ روز دقت کن."));
+    if (moonLock) pool.push("قفل ماه برقرار است؛ کانال جامعه و توافق روشن شده، برای پیوند و گفتگو وقت خوبی است.");
+    pool.push(centers.size >= 7
+      ? centers.size + " مرکز در تو روشن است؛ انرژی قرضی زیاد است، یادت باشد مال تو نیست."
+      : centers.size <= 3
+        ? "فقط " + centers.size + " مرکز روشن است؛ میدان خلوت است، صدای خودت را بهتر می‌شنوی."
+        : centers.size + " مرکز روشن است؛ تعادل خوبی برای نمونه‌برداری داری.");
+    const top = (window.__sortedAct || act || [])[0];
+    if (top) {
+      const nm = top.ch.name.replace(/^کانال [۰-۹\-]+ \((.+)\)$/, "$1");
+      pool.push("قوی‌ترین کانال امروز «" + nm + "» است؛ این انرژی را آگاهانه زندگی کن.");
+    }
+    if (decisions > 0) pool.push(decisions + " تصمیم در قطب‌نما در جریان است؛ ماه دارد برایت مزه‌اش می‌کند، عجله نکن.");
+    const gem = window.__gemPrimary;
+    if (gem) pool.push("نگین امروز «" + gem.short + "» است؛ اگر داری‌اش، امروز همراهش کن.");
+    try {
+      const env = window.EnvModule && window.EnvModule.todaySummary();
+      if (!env) pool.push("هنوز حس بدنت را در محیط‌سنج ثبت نکرده‌ای؛ یک ثبت کوچک، نقشه‌ات را کامل‌تر می‌کند.");
+      else pool.push("امروز " + env.n + " بار حس بدنت را ثبت کردی؛ آفرین، رفلکتوری که خودش را می‌خواند گم نمی‌شود.");
+    } catch (e) {}
+    const wisdom = REFLECTOR_WISDOM[Math.floor(Date.now() / 3600000) % REFLECTOR_WISDOM.length];
+    pool.push(wisdom);
+    aiLines.forEach(l => pool.push(l));
+    return pool;
+  }
+
+  function rotateSpeech() {
     const speech = document.getElementById("oldmanSpeech");
-    if (speech && lk && moon) {
-      const theme = (window.GATE_THEMES && window.GATE_THEMES[moon.gate]) || "";
-      const hour = new Date().getHours();
-      const greet = hour < 5 ? "نیمه‌شب بیداری شهریار" : hour < 11 ? "صبحت بخیر شهریار"
-        : hour < 15 ? "ظهرت بخیر شهریار" : hour < 19 ? "عصرت بخیر شهریار" : "شبت بخیر شهریار";
-      const bandLines = lk.total >= 80
-        ? ["موج کمیابی آمده؛ امروز روز برداشتن گام است.", "آسمان با تو هم‌صداست؛ آنچه را مدت‌ها نگه داشتی رها کن."]
-        : lk.total >= 65
-          ? ["جریان موافق است؛ با آرامش پیش برو.", "باد در بادبان توست؛ کارهای مهم را امروز جلو بینداز."]
-          : lk.total >= 45
-            ? ["امروز روز تعادل و مشاهده است.", "نه شتاب، نه توقف؛ ریتم خودت را نگه دار."]
-            : lk.total >= 30
-              ? ["اصطکاک محسوس است؛ شتاب نکن، ببین و بشنو.", "این موج مال تو نیست؛ صبر کن تا بگذرد."]
-              : ["منطقه‌ی سکوت است؛ استراحت کن، پاسخ در خلوت می‌آید.", "امروز روز نگرفتن تصمیم‌های بزرگ است؛ فقط نمونه‌برداری کن."];
-      const lines = [greet + "؛ " + bandLines[0], bandLines[1]];
-      if (theme) lines.push("ماه امروز در «" + theme + "» است؛ رنگ روز همین است.");
-      if (moonLock) lines.push("قفل ماه برقرار است؛ کانال جامعه و توافق روشن شده.");
-      lines.push("آمپر شانس روی " + lk.total + "٪ است؛ " + (lk.total >= 65 ? "موج را بگیر." : lk.total >= 45 ? "موج ملایم است." : "موج را فقط تماشا کن."));
-      const idxLine = Math.floor(Date.now() / 45000) % lines.length;
-      const line = lines[idxLine];
-      if (speech.textContent !== line) {
-        speech.style.opacity = "0";
-        setTimeout(() => { speech.textContent = line; speech.style.opacity = "1"; }, 350);
-      }
+    if (!speech || !speechPool.length) return;
+    const line = speechPool[speechIdx % speechPool.length];
+    speechIdx++;
+    if (speech.textContent !== line) {
+      speech.style.opacity = "0";
+      setTimeout(() => { speech.textContent = line; speech.style.opacity = "1"; }, 320);
     }
   }
+
+  async function fetchAiLines(lk, moon, act, centers) {
+    try {
+      const cache = JSON.parse(localStorage.getItem("oldman_speech_ai_v1") || "null");
+      if (cache && Date.now() - cache.ts < 3600000 && cache.lines && cache.lines.length) {
+        aiLines = cache.lines; return;
+      }
+      if (!window.OldmanAI || !window.OldmanAI.hasKey(window.OldmanAI.getSettings())) return;
+      const theme = (window.GATE_THEMES && moon && window.GATE_THEMES[moon.gate]) || "";
+      const chans = (act || []).slice(0, 4).map(x => x.ch.name).join("، ");
+      const res = await window.OldmanAI.call({
+        system: "تو «پیرمرد» هستی؛ استاد هیومن دیزاین و همدم شهریار، رفلکتور ۶/۲. فارسی روان، خودمونی، گرم و عمیق حرف می‌زنی. هیچ عدد دروازه و کانال و اصطلاح خشک فنی نمی‌گویی.",
+        prompt: "وضعیت الان شهریار: آمپر شانس " + lk.total + "٪، ماه در تم «" + theme + "»، " +
+          centers.size + " مرکز روشن، کانال‌های فعال: " + (chans || "هیچ‌کدام") +
+          ". دقیقاً ۵ جمله‌ی کوتاه جداگانه بنویس، هر جمله در یک خط، بدون شماره و نشانه. هر جمله یک پیام زنده برای قاب بالای صفحه‌ی اصلی باشد: یکی نظر شخصی و خودمونی، یکی راهنمایی عملی برای همین ساعت، یکی نکته‌ی رفلکتوری، یکی شاعرانه و یکی پرسش تأملی. هر جمله حداکثر ۱۶ کلمه.",
+        temperature: 0.9, maxTokens: 500, timeoutMs: 45000
+      });
+      if (res && res.ok && res.text) {
+        const lines = res.text.split("\n").map(x => x.replace(/^[-•\d\.\)\s]+/, "").trim()).filter(x => x.length > 8).slice(0, 5);
+        if (lines.length) {
+          aiLines = lines;
+          localStorage.setItem("oldman_speech_ai_v1", JSON.stringify({ ts: Date.now(), lines }));
+        }
+      }
+    } catch (e) {}
+  }
+
+  function updateSpeech(lk, moon, act, centers, moonLock, decisions) {
+    if (!lk || !moon) return;
+    speechPool = buildSpeechPool(lk, moon, act, centers, moonLock, decisions);
+    if (!speechTimer) {
+      rotateSpeech();
+      speechTimer = setInterval(rotateSpeech, 10000);
+      fetchAiLines(lk, moon, act, centers).then(() => {
+        speechPool = buildSpeechPool(lk, moon, act, centers, moonLock, decisions);
+      });
+    }
+  }
+
 
   setTimeout(update, 250);
   window.addEventListener("DOMContentLoaded", () => setTimeout(update, 250));
