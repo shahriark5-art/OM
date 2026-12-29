@@ -525,3 +525,12 @@ body.sheet-open { overflow: hidden; }
 .bodygraph-container .cap{color:#92400e}
 .bodygraph-container .bg-filter-btn{background:rgba(255,255,255,.75); color:#334155; border:1px solid rgba(51,65,85,.25)}
 .bodygraph-container .bg-filter-btn.active{background:#0ea5e9; color:#fff; border-color:#0284c7}
+
+
+/* بادی‌گراف جمع‌وجورتر برای جا شدن در صفحه */
+.bodygraph-container{padding:10px 10px 8px}
+.bodygraph-container .bg-planet-sidebar{max-height:118px; font-size:.62rem; width:122px}
+.bodygraph-container .bg-user-info{font-size:.68rem}
+.bodygraph-container svg.bg{width:min(238px,72vw)}
+.bodygraph-container .cap{font-size:.78rem; line-height:1.9}
+.bodygraph-container .bg-filter-row{margin:2px 0 4px}
