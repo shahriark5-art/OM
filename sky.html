@@ -118,6 +118,35 @@
         radial-gradient(circle at 50% 50%, transparent 62%, rgba(0,0,0,.5) 96%);
       box-shadow: inset 0 0 0 3px rgba(10,15,26,.9), inset 0 0 34px rgba(0,0,0,.85);
     }
+    .sky-stage{position:relative;display:flex;justify-content:center}
+    .icon-btn{
+      position:absolute;z-index:6;width:46px;height:46px;border-radius:50%;
+      border:1.5px solid rgba(148,163,184,.45);
+      background:radial-gradient(circle at 35% 30%, rgba(51,65,85,.92), rgba(15,23,42,.94));
+      color:#94a3b8;font-size:19px;line-height:1;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;
+      opacity:.55;transition:all .25s;font-family:inherit;padding:0;
+      box-shadow:0 4px 14px rgba(0,0,0,.55);
+    }
+    .icon-btn.on{
+      opacity:1;color:#fde68a;border-color:rgba(245,197,107,.85);
+      box-shadow:0 0 16px rgba(245,197,107,.55),0 4px 14px rgba(0,0,0,.55);
+    }
+    .icon-btn:active{transform:scale(.93)}
+    .icon-btn .tip{
+      position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%) translateY(3px);
+      background:rgba(2,6,23,.92);border:1px solid rgba(245,197,107,.45);color:#fef3c7;
+      font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;
+      opacity:0;pointer-events:none;transition:all .25s;
+    }
+    .icon-btn.show-tip .tip{opacity:1;transform:translateX(-50%) translateY(0)}
+    .pos-tl{top:2px;left:2px}.pos-tr{top:2px;right:2px}
+    .pos-bl{bottom:2px;left:2px}.pos-br{bottom:2px;right:2px}
+    .pos-ml{top:50%;left:-4px;transform:translateY(-50%)}
+    .pos-mr{top:50%;right:-4px;transform:translateY(-50%)}
+    .pos-ml:active,.pos-mr:active{transform:translateY(-50%) scale(.93)}
+    .readout-line{font-size:.72rem;color:#94a3b8;text-align:center}
+    .readout-line b{color:#fde68a}
     body.red-mode{filter:sepia(1) hue-rotate(-38deg) saturate(2.4) brightness(.82)}
 
     #skyCanvas {
@@ -224,41 +253,30 @@
       <div class="title-pill">🔭 تلسکوپ زنده کهکشانی</div>
     </div>
 
-    <div class="telescope-shell">
-      <canvas id="skyCanvas"></canvas>
+    <div class="sky-stage">
+      <div class="telescope-shell">
+        <canvas id="skyCanvas"></canvas>
+      </div>
+      <button id="sensorToggleBtn" class="icon-btn pos-tl" onclick="toggleSensorMode();flashTip(this)" aria-label="سنسور قطب‌نما و GPS">📡<span class="tip">سنسور و GPS</span></button>
+      <button class="icon-btn pos-tr on" onclick="toggleOpt('constellations', this);flashTip(this)" aria-label="صور فلکی">✨<span class="tip">صور فلکی</span></button>
+      <button class="icon-btn pos-ml" onclick="this.classList.toggle('on');document.body.classList.toggle('red-mode');flashTip(this)" aria-label="حالت شب قرمز">🔴<span class="tip">حالت شب قرمز</span></button>
+      <button class="icon-btn pos-mr" onclick="centerOnMoon();this.classList.toggle('on', state.guideMoon);flashTip(this)" aria-label="راهنمای ماه">🌙<span class="tip">راهنمای ماه</span></button>
+      <button class="icon-btn pos-bl on" onclick="toggleOpt('ecliptic', this);flashTip(this)" aria-label="دایرةالبروج">🟡<span class="tip">دایرةالبروج</span></button>
+      <button class="icon-btn pos-br on" onclick="toggleOpt('labels', this);flashTip(this)" aria-label="نام اجرام">🏷️<span class="tip">نام اجرام</span></button>
     </div>
 
-    <div class="readout-bar">
-      <div><span class="readout-lbl">سمت (قطب‌نما)</span><span id="azVal" class="readout-val">180°</span></div>
+    <div class="readout-line">سمت <b id="azVal">180°</b> • ارتفاع <b id="altVal">+35°</b> • <b id="gpsVal">تهران</b></div>
       <div><span class="readout-lbl">ارتفاع از افق</span><span id="altVal" class="readout-val">+35°</span></div>
       <div><span class="readout-lbl">موقعیت GPS</span><span id="gpsVal" class="readout-val">تهران</span></div>
     </div>
 
-    <button id="sensorToggleBtn" class="primary-sensor-btn" onclick="toggleSensorMode()">
-      📡 فعال‌سازی سنسور قطب‌نما و GPS (رصد زنده)
-    </button>
 
-    <div class="controls-grid">
-      <button id="btnConst" class="toggle-btn on" onclick="toggleOpt('constellations', this)">✨ صور فلکی</button>
-      <button id="btnLabels" class="toggle-btn on" onclick="toggleOpt('labels', this)">🏷️ نام اجرام</button>
-      <button id="btnEcliptic" class="toggle-btn on" onclick="toggleOpt('ecliptic', this)">🟡 دایرةالبروج</button>
-    </div>
+
 
     <div class="zoom-row">
-      <span>🔍 بزرگ‌نمایی:</span>
-      <input id="fovSlider" type="range" min="30" max="90" value="62" oninput="updateFov(this.value)" />
-      <span id="fovLbl">62°</span>
-    </div>
-
-    <div class="zoom-row">
-      <span>🕰️ سفر زمانی:</span>
+      <span>🕰️</span>
       <input id="timeSlider" type="range" min="-12" max="12" step="0.25" value="0" oninput="updateTimeOffset(this.value)" />
       <span id="timeLbl">الان</span>
-    </div>
-    <div class="controls-grid">
-      <button class="toggle-btn" onclick="document.body.classList.toggle('red-mode');this.classList.toggle('on')">🔴 حالت شب قرمز</button>
-      <button class="toggle-btn" onclick="centerOnMoon()">🌙 برو سراغ ماه</button>
-      <button class="toggle-btn" onclick="centerOnGate()">🧭 دروازه‌ی ماه</button>
     </div>
     <div id="objInfo" class="status-note" style="display:none;background:rgba(15,23,42,.85);border:1px solid rgba(245,197,107,.4);border-radius:13px;padding:9px 12px;color:#fef3c7"></div>
     <div id="statusNote" class="status-note">
@@ -892,10 +910,8 @@
         rot += d * 180 / Math.PI;
         shell.style.setProperty("--ring-rot", rot + "deg");
         state.fovDeg = Math.max(18, Math.min(100, state.fovDeg - d * 38));
-        const slider = document.getElementById("fovSlider");
-        if (slider) slider.value = Math.round(state.fovDeg);
-        const lbl = document.getElementById("fovLbl");
-        if (lbl) lbl.textContent = Math.round(state.fovDeg) + "°";
+        const note = document.getElementById("statusNote");
+        if (note) note.textContent = "بزرگ‌نمایی: میدان دید " + Math.round(state.fovDeg) + "°";
       });
       ["pointerup", "pointercancel"].forEach(ev =>
         shell.addEventListener(ev, e => { if (active === e.pointerId) active = null; }));
@@ -957,8 +973,7 @@
         state.sensorActive = false;
         window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
         window.removeEventListener("deviceorientation", handleOrientation, true);
-        btn.classList.remove("active");
-        btn.textContent = "📡 فعال‌سازی سنسور قطب‌نما و GPS (رصد زنده)";
+        btn.classList.remove("on");
         note.textContent = "حالت لمسی فعال شد؛ با انگشت روی دایره بکشید تا آسمان را بچرخانید.";
         return;
       }
@@ -999,11 +1014,15 @@
         window.addEventListener("deviceorientation", handleOrientation, true);
       }
 
-      btn.classList.add("active");
-      btn.textContent = "🟢 سنسور زنده فعال است (لمس برای توقف)";
+      btn.classList.add("on");
       note.textContent = "گوشی را به سمت آسمان بگیرید. اگر جهت قطب‌نما کمی انحراف داشت، گوشی را یک بار به شکل عدد ۸ در هوا بچرخانید.";
     }
 
+    function flashTip(btn) {
+      btn.classList.add("show-tip");
+      clearTimeout(btn._tipT);
+      btn._tipT = setTimeout(() => btn.classList.remove("show-tip"), 1400);
+    }
     function toggleOpt(key, btnEl) {
       state.opts[key] = !state.opts[key];
       btnEl.classList.toggle("on", state.opts[key]);
