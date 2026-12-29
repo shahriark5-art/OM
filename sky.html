@@ -118,7 +118,17 @@
         radial-gradient(circle at 50% 50%, transparent 62%, rgba(0,0,0,.5) 96%);
       box-shadow: inset 0 0 0 3px rgba(10,15,26,.9), inset 0 0 34px rgba(0,0,0,.85);
     }
-    .sky-stage{position:relative;display:flex;justify-content:center}
+    .sky-stage{position:relative;display:flex;justify-content:center;margin:16px 0 6px}
+    .time-ring{
+      position:absolute;inset:-15px;border-radius:50%;z-index:1;touch-action:none;cursor:grab;
+      background:repeating-conic-gradient(from var(--time-rot,0deg), rgba(245,197,107,.75) 0deg 1.6deg, transparent 1.6deg 15deg);
+      -webkit-mask:radial-gradient(circle, transparent 63%, #000 64%, #000 71%, transparent 72%);
+              mask:radial-gradient(circle, transparent 63%, #000 64%, #000 71%, transparent 72%);
+      opacity:.5;transition:opacity .3s;
+    }
+    .time-ring.active{opacity:1;filter:drop-shadow(0 0 7px rgba(245,197,107,.8))}
+    .pos-tc{top:-24px;left:50%;transform:translateX(-50%)}
+    .pos-tc:active{transform:translateX(-50%) scale(.93)}
     .icon-btn{
       position:absolute;z-index:6;width:46px;height:46px;border-radius:50%;
       border:1.5px solid rgba(148,163,184,.45);
@@ -254,9 +264,11 @@
     </div>
 
     <div class="sky-stage">
+      <div class="time-ring" id="timeRing"></div>
       <div class="telescope-shell">
         <canvas id="skyCanvas"></canvas>
       </div>
+      <button id="clockBtn" class="icon-btn pos-tc" onclick="resetTime();flashTip(this)" aria-label="بازگشت به الان">🕰️<span class="tip">الان</span></button>
       <button id="sensorToggleBtn" class="icon-btn pos-tl" onclick="toggleSensorMode();flashTip(this)" aria-label="سنسور قطب‌نما و GPS">📡<span class="tip">سنسور و GPS</span></button>
       <button class="icon-btn pos-tr on" onclick="toggleOpt('constellations', this);flashTip(this)" aria-label="صور فلکی">✨<span class="tip">صور فلکی</span></button>
       <button class="icon-btn pos-ml" onclick="this.classList.toggle('on');document.body.classList.toggle('red-mode');flashTip(this)" aria-label="حالت شب قرمز">🔴<span class="tip">حالت شب قرمز</span></button>
@@ -273,11 +285,6 @@
 
 
 
-    <div class="zoom-row">
-      <span>🕰️</span>
-      <input id="timeSlider" type="range" min="-12" max="12" step="0.25" value="0" oninput="updateTimeOffset(this.value)" />
-      <span id="timeLbl">الان</span>
-    </div>
     <div id="objInfo" class="status-note" style="display:none;background:rgba(15,23,42,.85);border:1px solid rgba(245,197,107,.4);border-radius:13px;padding:9px 12px;color:#fef3c7"></div>
     <div id="statusNote" class="status-note">
       حالت فعلی: لمسی (با انگشت روی دایره بکشید تا آسمان را بچرخانید، یا دکمه‌ی بالا را برای اتصال به سنسور گوشی بزنید).
@@ -917,6 +924,39 @@
         shell.addEventListener(ev, e => { if (active === e.pointerId) active = null; }));
     })();
 
+    // حلقه‌ی زمان دور قاب: ساعت‌گرد = آینده، پادساعت‌گرد = گذشته
+    (function timeRingGesture() {
+      const ring = document.getElementById("timeRing");
+      const stage = document.querySelector(".sky-stage");
+      let active = null, lastAng = 0, rot = 0, refreshT = 0;
+      function angOf(e) {
+        const r = stage.getBoundingClientRect();
+        return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+      }
+      ring.addEventListener("pointerdown", e => {
+        active = e.pointerId; lastAng = angOf(e);
+        ring.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      ring.addEventListener("pointermove", e => {
+        if (active !== e.pointerId) return;
+        const a = angOf(e);
+        let d = a - lastAng;
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        lastAng = a;
+        rot += d * 180 / Math.PI;
+        ring.style.setProperty("--time-rot", rot + "deg");
+        state.timeOffsetH = Math.max(-12, Math.min(12, state.timeOffsetH + d * 2.2));
+        const now = performance.now();
+        if (now - refreshT > 180) { refreshT = now; setTimeOffset(state.timeOffsetH); }
+      });
+      ["pointerup", "pointercancel"].forEach(ev =>
+        ring.addEventListener(ev, e => {
+          if (active === e.pointerId) { active = null; setTimeOffset(state.timeOffsetH); }
+        }));
+    })();
+
     // چرخش لمسی (دستی)
     let isDragging = false, lastX = 0, lastY = 0;
     canvas.addEventListener("pointerdown", e => {
@@ -1028,13 +1068,20 @@
       btnEl.classList.toggle("on", state.opts[key]);
     }
 
-    function updateTimeOffset(val) {
-      state.timeOffsetH = parseFloat(val);
-      document.getElementById("timeLbl").textContent =
-        state.timeOffsetH === 0 ? "الان" :
-        (state.timeOffsetH > 0 ? "+" : "−") + Math.abs(state.timeOffsetH).toLocaleString("fa-IR") + " ساعت";
+    function setTimeOffset(h) {
+      state.timeOffsetH = Math.max(-12, Math.min(12, h));
+      const ring = document.getElementById("timeRing");
+      const clock = document.getElementById("clockBtn");
+      const off = Math.abs(state.timeOffsetH) > 0.01;
+      if (ring) ring.classList.toggle("active", off);
+      if (clock) clock.classList.toggle("on", off);
+      const note = document.getElementById("statusNote");
+      if (note) note.textContent = off
+        ? "آسمان " + (state.timeOffsetH > 0 ? "+" : "−") + Math.abs(state.timeOffsetH).toLocaleString("fa-IR") + " ساعت از الان؛ ساعت بالای پنجره تو را برمی‌گرداند."
+        : "آسمان همین لحظه.";
       cachedSky = computeSkyObjects(); refreshBg();
     }
+    function resetTime() { setTimeOffset(0); }
     function centerOnMoon() {
       const m = cachedSky.planets.find(p => p.key === "Moon");
       if (!m) return;
