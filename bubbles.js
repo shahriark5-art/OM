@@ -14,6 +14,7 @@ window.BubbleHome = (function () {
     { id: "lunar", icon: "🌕", label: "قطب‌نما", cls: "b-lunar" },
     { id: "env", icon: "🌿", label: "محیط‌سنج", cls: "b-env" },
     { id: "condition", icon: "🪞", label: "شرطی‌سازی", cls: "b-condition" },
+    { id: "advanced", icon: "🧬", label: "لایه‌های عمیق", cls: "b-advanced" },
     { id: "picology", icon: "🖼️", label: "پیکولوژی", cls: "b-picology" }
   ];
   const LINKS = [
@@ -173,7 +174,7 @@ window.BubbleHome = (function () {
   function randomizeBubbles(sky) {
     const W = sky.clientWidth || window.innerWidth;
     const H = sky.clientHeight || window.innerHeight;
-    const baseSizes = [150, 128, 108, 100, 94, 90, 86, 82, 78];
+    const baseSizes = [146, 126, 106, 100, 94, 90, 86, 82, 78, 74];
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const topReserve = H * 0.26, bottomReserve = H - 76;
     let layout = null;
@@ -389,6 +390,7 @@ window.BubbleHome = (function () {
       const raw = localStorage.getItem("oldman_decisions") || localStorage.getItem("decisions");
       if (raw) decisions = (JSON.parse(raw) || []).filter(d => d && d.status !== "archived").length;
     } catch (e) {}
+    setLive("advanced", "صلیب تجسد • متغیرها");
     setLive("lunar", decisions > 0 ? decisions + " تصمیم در جریان" : (moon ? "ماه در دروازه‌ی " + moon.gate : ""));
 
     const pic = document.getElementById("picologyImgEl");
