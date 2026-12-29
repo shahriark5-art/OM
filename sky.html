@@ -1027,6 +1027,19 @@
       note.textContent = "گوشی را به سمت آسمان بگیرید. اگر جهت قطب‌نما کمی انحراف داشت، گوشی را یک بار به شکل عدد ۸ در هوا بچرخانید.";
     }
 
+    // جلوگیری از خاموش شدن صفحه هنگام رصد
+    let wakeLock = null;
+    async function keepScreenAwake() {
+      try {
+        if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+      } catch (e) {}
+    }
+    keepScreenAwake();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") keepScreenAwake();
+    });
+    document.addEventListener("pointerdown", keepScreenAwake, { once: true });
+
     function flashTip(btn) {
       btn.classList.add("show-tip");
       clearTimeout(btn._tipT);
