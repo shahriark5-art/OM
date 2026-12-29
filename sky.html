@@ -83,20 +83,42 @@
     /* قاب دایره‌ای تلسکوپ */
     .telescope-shell {
       position: relative;
-      width: min(88vw, 370px);
-      height: min(88vw, 370px);
+      width: min(92vw, 390px);
+      height: min(92vw, 390px);
       border-radius: 50%;
-      padding: 8px;
-      background: radial-gradient(circle, #1e293b 0%, #0f172a 70%, #020617 100%);
-      border: 2px solid rgba(245, 197, 107, 0.55);
+      padding: 26px;
+      background:
+        repeating-conic-gradient(from 0deg, #3a4658 0deg 6deg, #232d3d 6deg 12deg);
+      border: 2px solid #55637a;
       box-shadow:
-        0 0 0 5px rgba(15, 23, 42, 0.9),
-        0 0 38px rgba(56, 189, 248, 0.2),
-        inset 0 0 28px rgba(0, 0, 0, 0.95);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+        0 0 0 4px #101826,
+        0 18px 44px rgba(0,0,0,.75),
+        0 0 44px rgba(56,189,248,.22),
+        inset 0 2px 3px rgba(255,255,255,.35),
+        inset 0 -6px 14px rgba(0,0,0,.8);
+      display: flex; align-items: center; justify-content: center;
     }
+    .telescope-shell::before{
+      content:""; position:absolute; inset:7px; border-radius:50%;
+      background:
+        radial-gradient(circle at 50% 6px, #cbd5e1 3.2px, #475569 4.6px, transparent 5.4px),
+        radial-gradient(circle at 50% calc(100% - 6px), #cbd5e1 3.2px, #475569 4.6px, transparent 5.4px),
+        radial-gradient(circle at 6px 50%, #cbd5e1 3.2px, #475569 4.6px, transparent 5.4px),
+        radial-gradient(circle at calc(100% - 6px) 50%, #cbd5e1 3.2px, #475569 4.6px, transparent 5.4px),
+        radial-gradient(circle at 15% 15%, #cbd5e1 3px, #475569 4.4px, transparent 5.2px),
+        radial-gradient(circle at 85% 15%, #cbd5e1 3px, #475569 4.4px, transparent 5.2px),
+        radial-gradient(circle at 15% 85%, #cbd5e1 3px, #475569 4.4px, transparent 5.2px),
+        radial-gradient(circle at 85% 85%, #cbd5e1 3px, #475569 4.4px, transparent 5.2px);
+      pointer-events:none; z-index:3;
+    }
+    .telescope-shell::after{
+      content:""; position:absolute; inset:24px; border-radius:50%; pointer-events:none; z-index:2;
+      background:
+        radial-gradient(ellipse 62% 34% at 30% 16%, rgba(255,255,255,.16), transparent 65%),
+        radial-gradient(circle at 50% 50%, transparent 62%, rgba(0,0,0,.5) 96%);
+      box-shadow: inset 0 0 0 3px rgba(10,15,26,.9), inset 0 0 34px rgba(0,0,0,.85);
+    }
+    body.red-mode{filter:sepia(1) hue-rotate(-38deg) saturate(2.4) brightness(.82)}
 
     #skyCanvas {
       width: 100%;
@@ -228,6 +250,17 @@
       <span id="fovLbl">62°</span>
     </div>
 
+    <div class="zoom-row">
+      <span>🕰️ سفر زمانی:</span>
+      <input id="timeSlider" type="range" min="-12" max="12" step="0.25" value="0" oninput="updateTimeOffset(this.value)" />
+      <span id="timeLbl">الان</span>
+    </div>
+    <div class="controls-grid">
+      <button class="toggle-btn" onclick="document.body.classList.toggle('red-mode');this.classList.toggle('on')">🔴 حالت شب قرمز</button>
+      <button class="toggle-btn" onclick="centerOnMoon()">🌙 برو سراغ ماه</button>
+      <button class="toggle-btn" onclick="centerOnGate()">🧭 دروازه‌ی ماه</button>
+    </div>
+    <div id="objInfo" class="status-note" style="display:none;background:rgba(15,23,42,.85);border:1px solid rgba(245,197,107,.4);border-radius:13px;padding:9px 12px;color:#fef3c7"></div>
     <div id="statusNote" class="status-note">
       حالت فعلی: لمسی (با انگشت روی دایره بکشید تا آسمان را بچرخانید، یا دکمه‌ی بالا را برای اتصال به سنسور گوشی بزنید).
     </div>
@@ -248,6 +281,7 @@
       viewAlt: 35,     // ۳۵ درجه بالای افق
       smoothVec: null,
       fovDeg: 62,
+      timeOffsetH: 0,
       opts: {
         constellations: true,
         labels: true,
@@ -429,7 +463,7 @@
     function computeSkyObjects() {
       if (!window.Astronomy) return { stars: [], planets: [], ecliptic: [] };
       const A = window.Astronomy;
-      const now = new Date();
+      const now = new Date(Date.now() + state.timeOffsetH * 3600000);
       const obs = new A.Observer(state.lat, state.lon, 0);
 
       const stars = STARS.map(s => {
@@ -459,7 +493,39 @@
       return { stars, planets, ecliptic };
     }
 
+    // میدان ستاره‌ای پس‌زمینه و سحابی‌ها
+    const BG_STARS = (() => {
+      let seed = 42; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const arr = [];
+      for (let i = 0; i < 900; i++) {
+        const ra = rnd() * 24, dec = Math.asin(rnd() * 2 - 1) * 180 / Math.PI;
+        arr.push({ ra, dec, mag: 3.5 + rnd() * 3.5, tw: rnd() * 6.28 });
+      }
+      return arr;
+    })();
+    const NEBULAE = [
+      { fa: "سحابی شکارچی", ra: 5.588, dec: -5.39, r: 26, c: "rgba(125,211,252,0.20)" },
+      { fa: "خوشه‌ی پروین", ra: 3.791, dec: 24.105, r: 20, c: "rgba(147,197,253,0.22)" },
+      { fa: "کهکشان آندرومدا", ra: 0.712, dec: 41.269, r: 30, c: "rgba(253,230,138,0.16)" },
+      { fa: "سحابی لاگون", ra: 18.061, dec: -24.38, r: 24, c: "rgba(249,168,212,0.16)" }
+    ];
+    let bgCache = [];
+    function refreshBg() {
+      if (!window.Astronomy) return;
+      const A = window.Astronomy, now = new Date(Date.now() + state.timeOffsetH * 3600000);
+      const obs = new A.Observer(state.lat, state.lon, 0);
+      bgCache = BG_STARS.map(s => {
+        const hor = A.Horizon(now, obs, s.ra, s.dec, "normal");
+        return { ...s, vec: azAltToVec(hor.azimuth, hor.altitude) };
+      });
+      NEBULAE.forEach(n => {
+        const hor = A.Horizon(now, obs, n.ra, n.dec, "normal");
+        n.vec = azAltToVec(hor.azimuth, hor.altitude);
+      });
+    }
     let cachedSky = computeSkyObjects();
+    refreshBg();
+    setInterval(refreshBg, 30000);
     setInterval(() => { cachedSky = computeSkyObjects(); }, 15000);
 
     function drawFrame() {
@@ -548,6 +614,33 @@
         ctx.setLineDash([]);
       }
 
+      // راه شیری و سحابی‌ها و ستاره‌های پس‌زمینه
+      const tNow = performance.now() / 1000;
+      NEBULAE.forEach(n => {
+        if (!n.vec) return;
+        const pt = projectPoint(n.vec, cam, cx, cy, radius);
+        if (!pt || pt.dist > radius) return;
+        const g = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, n.r);
+        g.addColorStop(0, n.c); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, n.r, 0, Math.PI * 2); ctx.fill();
+        if (state.opts.labels) {
+          ctx.font = "600 8.5px Vazirmatn, sans-serif";
+          ctx.fillStyle = "rgba(186,230,253,0.65)";
+          ctx.fillText(n.fa, pt.x, pt.y + n.r * 0.55);
+        }
+      });
+      bgCache.forEach(s => {
+        const pt = projectPoint(s.vec, cam, cx, cy, radius);
+        if (!pt || pt.dist > radius) return;
+        const tw = 0.65 + 0.35 * Math.sin(tNow * 2.2 + s.tw);
+        const a = Math.max(0.12, (7.2 - s.mag) / 4.5) * tw;
+        ctx.fillStyle = "rgba(226,238,255," + a.toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, s.mag < 4.6 ? 1.15 : 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
       // تصویرسازی ستاره‌ها
       const projStars = cachedSky.stars.map(s => ({
         s,
@@ -589,9 +682,28 @@
       projStars.forEach(({ s, pt }) => {
         if (!pt || pt.dist > radius) return;
         const size = Math.max(1.3, 3.6 - s.mag * 0.55);
+        if (s.mag < 1.6) {
+          const gg = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, size * 5);
+          gg.addColorStop(0, "rgba(255,255,255,0.5)");
+          gg.addColorStop(0.35, (s.c || "#fff") + "55");
+          gg.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = gg;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, size * 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.4)";
+          ctx.lineWidth = 0.8;
+          const L = size * 4.4;
+          ctx.beginPath();
+          ctx.moveTo(pt.x - L, pt.y); ctx.lineTo(pt.x + L, pt.y);
+          ctx.moveTo(pt.x, pt.y - L); ctx.lineTo(pt.x, pt.y + L);
+          ctx.stroke();
+        }
         ctx.fillStyle = s.c || "#ffffff";
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, size * 0.45, 0, Math.PI * 2);
         ctx.fill();
 
         if (state.opts.labels && s.fa && s.mag <= 2.1) {
@@ -624,11 +736,49 @@
           ctx.stroke();
         }
 
-        // جسم سیاره
-        ctx.fillStyle = p.color;
+        // جسم سیاره با جزئیات
+        if (p.key === "Sun") {
+          for (let i = 0; i < 12; i++) {
+            const a = i * Math.PI / 6 + tNow * 0.05;
+            ctx.strokeStyle = "rgba(253,224,71,0.4)";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(pt.x + Math.cos(a) * p.r * 1.25, pt.y + Math.sin(a) * p.r * 1.25);
+            ctx.lineTo(pt.x + Math.cos(a) * p.r * (1.9 + 0.25 * Math.sin(tNow * 2 + i)), pt.y + Math.sin(a) * p.r * (1.9 + 0.25 * Math.sin(tNow * 2 + i)));
+            ctx.stroke();
+          }
+        }
+        const bodyGrad = ctx.createRadialGradient(pt.x - p.r * 0.35, pt.y - p.r * 0.35, p.r * 0.15, pt.x, pt.y, p.r);
+        bodyGrad.addColorStop(0, "#ffffff");
+        bodyGrad.addColorStop(0.35, p.color);
+        bodyGrad.addColorStop(1, "rgba(10,12,20,0.92)");
+        ctx.fillStyle = bodyGrad;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, p.r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.save();
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, p.r, 0, Math.PI * 2); ctx.clip();
+        if (p.key === "Jupiter") {
+          ["rgba(180,120,70,0.55)", "rgba(255,240,214,0.5)", "rgba(180,120,70,0.5)", "rgba(255,240,214,0.45)"].forEach((c, i) => {
+            ctx.fillStyle = c;
+            ctx.fillRect(pt.x - p.r, pt.y - p.r + i * p.r * 0.52, p.r * 2, p.r * 0.3);
+          });
+          ctx.fillStyle = "rgba(220,90,60,0.8)";
+          ctx.beginPath(); ctx.ellipse(pt.x + p.r * 0.3, pt.y + p.r * 0.32, p.r * 0.3, p.r * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        if (p.key === "Moon" && window.Astronomy) {
+          const illum = window.Astronomy.Illumination(window.Astronomy.Body.Moon, new Date(Date.now() + state.timeOffsetH * 3600000));
+          const frac = illum.phase_fraction;
+          ctx.fillStyle = "rgba(8,10,18,0.88)";
+          ctx.beginPath();
+          ctx.ellipse(pt.x + p.r * (frac * 2 - 0.0) * 0.9, pt.y, p.r * Math.abs(1 - frac * 1.6), p.r * 1.02, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(148,163,184,0.35)";
+          [[-0.3,-0.25,0.16],[0.25,0.1,0.13],[-0.05,0.4,0.11]].forEach(c => {
+            ctx.beginPath(); ctx.arc(pt.x + c[0] * p.r, pt.y + c[1] * p.r, c[2] * p.r, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        ctx.restore();
 
         if (state.opts.labels) {
           ctx.font = "800 10.5px Vazirmatn, sans-serif";
@@ -764,6 +914,48 @@
       btnEl.classList.toggle("on", state.opts[key]);
     }
 
+    function updateTimeOffset(val) {
+      state.timeOffsetH = parseFloat(val);
+      document.getElementById("timeLbl").textContent =
+        state.timeOffsetH === 0 ? "الان" :
+        (state.timeOffsetH > 0 ? "+" : "−") + Math.abs(state.timeOffsetH).toLocaleString("fa-IR") + " ساعت";
+      cachedSky = computeSkyObjects(); refreshBg();
+    }
+    function centerOnMoon() {
+      const m = cachedSky.planets.find(p => p.key === "Moon");
+      if (m) { state.viewAz = m.az; state.viewAlt = Math.max(-10, m.alt); }
+    }
+    function centerOnGate() { centerOnMoon(); }
+    canvas.addEventListener("click", e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      const cx = rect.width / 2, cy = rect.height / 2, radius = Math.min(cx, cy) - 2;
+      const fwd = azAltToVec(state.viewAz, state.viewAlt);
+      let right = cross(fwd, { e: 0, n: 0, u: 1 });
+      right = Math.hypot(right.e, right.n, right.u) < 0.001 ? { e: 1, n: 0, u: 0 } : normalize(right);
+      const cam = { fwd, right, up: cross(right, fwd) };
+      let best = null, bestD = 34;
+      cachedSky.planets.forEach(p => {
+        const pt = projectPoint(p.vec, cam, cx, cy, radius);
+        if (!pt) return;
+        const d = Math.hypot(pt.x - mx, pt.y - my);
+        if (d < bestD) { bestD = d; best = { name: p.fa, az: p.az, alt: p.alt }; }
+      });
+      cachedSky.stars.forEach(st => {
+        if (!st.fa) return;
+        const pt = projectPoint(st.vec, cam, cx, cy, radius);
+        if (!pt) return;
+        const d = Math.hypot(pt.x - mx, pt.y - my);
+        if (d < bestD) { bestD = d; best = { name: st.fa + " (" + st.id + ")", az: st.az, alt: st.alt, mag: st.mag }; }
+      });
+      const info = document.getElementById("objInfo");
+      if (best && info) {
+        info.style.display = "block";
+        info.innerHTML = "✨ <b>" + best.name + "</b> • سمت " + Math.round(best.az) + "° • ارتفاع " +
+          Math.round(best.alt) + "°" + (best.mag !== undefined ? " • قدر ظاهری " + best.mag.toLocaleString("fa-IR") : "") +
+          (best.alt < 0 ? "<br>الان زیر افق است و از اینجا دیده نمی‌شود." : "");
+      }
+    });
     function updateFov(val) {
       state.fovDeg = Number(val);
       document.getElementById("fovLbl").textContent = val + "°";
