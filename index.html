@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="پیرمرد">
   
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-  <link rel="stylesheet" href="style.css?v=2.9" />
+  <link rel="stylesheet" href="style.css?v=3.0" />
   <style>
     .komax-fab-wrap {
       display: flex;
@@ -144,15 +144,6 @@
 
     <!-- بادی‌گراف حرفه‌ای -->
     <div class="bodygraph-container">
-      <div class="bg-top-meta">
-        <div class="bg-user-info">
-          <div><b>شهریار (Shahriar)</b></div>
-          <div>Reflector | No Inner Authority</div>
-          <div>No Definition | 6/2 Role Model</div>
-        </div>
-        <div id="bgPlanetSidebar" class="bg-planet-sidebar"></div>
-      </div>
-
       <div class="bg-filter-row">
         <button id="filterAllBtn" class="bg-filter-btn active" onclick="setBgFilter('all')">🌍 کل سیارات</button>
         <button id="filterMoonBtn" class="bg-filter-btn" onclick="setBgFilter('moon')">🌙 فقط ماه</button>
@@ -163,6 +154,7 @@
         <div class="mandala-time"><span>گذشته</span><input type="range" min="-72" max="72" step="1" value="0" oninput="setMandalaOffset(this.value)"><span>آینده</span><b id="mandalaTimeLbl">الان</b></div>
         <div id="mandalaInfo" class="mandala-info"></div>
         <div id="capText" class="cap">در حال اسکن...</div>
+        <div id="bgPlanetSidebar" class="bg-planet-sidebar"></div>
       </div>
     </div>
 

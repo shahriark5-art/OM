@@ -558,3 +558,14 @@ body.sheet-open { overflow: hidden; }
 .bodygraph-container .bg-top-meta{color:#99f6e4;border-bottom-color:rgba(153,246,228,.18)}
 .bodygraph-container .bg-user-info b{color:#f5c56b}
 .bodygraph-container .cap{color:#fde68a}
+
+
+/* جدول سیارات پایین ماندالا + رفع به‌هم‌ریختگی لبه‌ی چپ */
+.bodygraph-container{overflow:hidden}
+#mandalaBox{width:min(330px,88vw);overflow:hidden}
+.mandala-svg{display:block}
+.bodygraph-container .bg-planet-sidebar{
+  width:min(330px,88vw);max-height:none;margin:10px auto 2px;
+  display:grid;grid-template-columns:1fr 1fr;column-gap:16px;
+}
+.bodygraph-container .pl-row{padding:3px 0}
