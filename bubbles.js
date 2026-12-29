@@ -170,28 +170,40 @@ window.BubbleHome = (function () {
     initTilt(sky);
   }
 
-  // چیدمان تصادفی حباب‌ها در هر بار باز شدن برنامه؛ جای و اندازه غیرقابل پیش‌بینی
+  // چیدمان تصادفی بدون هیچ هم‌پوشانی؛ هر حباب فقط جایی می‌نشیند که با بقیه برخورد نکند
   function randomizeBubbles(sky) {
-    const slots = [
-      { x: 2, y: 33 }, { x: 66, y: 31 }, { x: 36, y: 44 },
-      { x: 4, y: 52 }, { x: 68, y: 50 }, { x: 38, y: 61 },
-      { x: 6, y: 69 }, { x: 70, y: 68 }, { x: 40, y: 76 }
-    ];
+    const W = sky.clientWidth || window.innerWidth;
+    const H = sky.clientHeight || window.innerHeight;
     const sizes = [158, 134, 112, 104, 96, 92, 88, 84, 80];
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    const sSlots = shuffle(slots.slice());
+    const order = shuffle(PANELS.slice());
     const sSizes = shuffle(sizes.slice());
-    PANELS.forEach((p, i) => {
+    const placed = [];
+    // ناحیه‌ی ممنوع: پیرمرد بالا و ردیف لینک‌ها پایین
+    const topReserve = H * 0.27, bottomReserve = H - 78;
+    order.forEach((p, i) => {
       const el = sky.querySelector('[data-bubble="' + p.id + '"]');
       if (!el) return;
-      const slot = sSlots[i];
-      const size = Math.round(sSizes[i] * (0.92 + Math.random() * 0.16));
-      const jx = (Math.random() * 6 - 3), jy = (Math.random() * 4 - 2);
-      el.style.left = "auto"; el.style.right = "auto";
-      el.style.left = Math.max(0, Math.min(100 - size / 4.2, slot.x + jx)) + "%";
-      el.style.top = Math.max(28, Math.min(84, slot.y + jy)) + "%";
-      el.style.width = "min(" + size + "px," + Math.round(size / 3.9) + "vw)";
-      el.style.height = el.style.width;
+      let size = Math.min(sSizes[i], W * 0.42);
+      let best = null;
+      for (let attempt = 0; attempt < 900 && !best; attempt++) {
+        if (attempt > 0 && attempt % 300 === 0) size *= 0.88;
+        const r = size / 2, pad = 7;
+        const x = r + pad + Math.random() * Math.max(1, W - size - pad * 2);
+        const y = topReserve + r + Math.random() * Math.max(1, bottomReserve - topReserve - size);
+        const ok = placed.every(q => Math.hypot(q.x - x, q.y - y) >= q.r + r + pad);
+        if (ok) best = { x, y, r, size };
+      }
+      if (!best) { // آخرین راه: کوچک‌ترین اندازه در گوشه‌ی آزاد
+        size = 72;
+        best = { x: size / 2 + 4, y: bottomReserve - size / 2, r: size / 2, size };
+      }
+      placed.push(best);
+      el.style.left = (best.x - best.r) + "px";
+      el.style.right = "auto";
+      el.style.top = (best.y - best.r) + "px";
+      el.style.width = best.size + "px";
+      el.style.height = best.size + "px";
       el.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
       el.style.setProperty("--depth", (0.4 + Math.random() * 0.9).toFixed(2));
     });
