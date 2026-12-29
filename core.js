@@ -1430,7 +1430,7 @@ function renderLunarDecisions() {
   }
 
   function setupSensors() {
-    const bgBox = document.getElementById("mandalaBox") || document.querySelector(".bg-box");
+    const bgBox = document.querySelector(".bg-box");
     if (!bgBox || document.getElementById("ritualSensorL")) return;
 
     const sLeft = document.createElement("div");

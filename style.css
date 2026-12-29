@@ -594,3 +594,13 @@ body.sheet-open { overflow: hidden; }
 #mandalaBox.supernova-active .md-center circle{filter:drop-shadow(0 0 12px #f5c56b)}
 #mandalaBox.supernova-active line{stroke:#fbbf24 !important;stroke-width:4.5 !important;filter:drop-shadow(0 0 7px #f59e0b)}
 #mandalaBox.supernova-active polygon{stroke:rgba(245,197,107,.75) !important}
+
+
+/* گوی‌های اتصال: نامرئی تا لحظه‌ی لمس، وسط دو طرف ماندالا */
+.bg-box{position:relative}
+.ritual-sensor-left,.ritual-sensor-right{
+  opacity:0;top:46%;width:76px;height:76px;animation:none;
+}
+.ritual-sensor-left{left:0}
+.ritual-sensor-right{right:0}
+.ritual-sensor-left.active-touch,.ritual-sensor-right.active-touch{opacity:1}
