@@ -166,6 +166,59 @@ window.BubbleHome = (function () {
       </div>
       ${PANELS.map(b => bubbleHtml(b)).join("")}
       <div class="bubble-link-row">${LINKS.map(linkBubbleHtml).join("")}</div>`;
+    randomizeBubbles(sky);
+    initTilt(sky);
+  }
+
+  // چیدمان تصادفی حباب‌ها در هر بار باز شدن برنامه؛ جای و اندازه غیرقابل پیش‌بینی
+  function randomizeBubbles(sky) {
+    const slots = [
+      { x: 2, y: 33 }, { x: 66, y: 31 }, { x: 36, y: 44 },
+      { x: 4, y: 52 }, { x: 68, y: 50 }, { x: 38, y: 61 },
+      { x: 6, y: 69 }, { x: 70, y: 68 }, { x: 40, y: 76 }
+    ];
+    const sizes = [158, 134, 112, 104, 96, 92, 88, 84, 80];
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const sSlots = shuffle(slots.slice());
+    const sSizes = shuffle(sizes.slice());
+    PANELS.forEach((p, i) => {
+      const el = sky.querySelector('[data-bubble="' + p.id + '"]');
+      if (!el) return;
+      const slot = sSlots[i];
+      const size = Math.round(sSizes[i] * (0.92 + Math.random() * 0.16));
+      const jx = (Math.random() * 6 - 3), jy = (Math.random() * 4 - 2);
+      el.style.left = "auto"; el.style.right = "auto";
+      el.style.left = Math.max(0, Math.min(100 - size / 4.2, slot.x + jx)) + "%";
+      el.style.top = Math.max(28, Math.min(84, slot.y + jy)) + "%";
+      el.style.width = "min(" + size + "px," + Math.round(size / 3.9) + "vw)";
+      el.style.height = el.style.width;
+      el.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
+      el.style.setProperty("--depth", (0.4 + Math.random() * 0.9).toFixed(2));
+    });
+  }
+
+  // حرکت ملایم حباب‌ها با کج شدن گوشی
+  function initTilt(sky) {
+    let tx = 0, ty = 0, cx = 0, cy = 0;
+    function onOrient(e) {
+      if (e.gamma === null) return;
+      tx = Math.max(-1, Math.min(1, e.gamma / 28));
+      ty = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 28));
+    }
+    function attach() { window.addEventListener("deviceorientation", onOrient, true); }
+    if (typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function") {
+      document.addEventListener("pointerdown", async function once() {
+        document.removeEventListener("pointerdown", once);
+        try { if (await DeviceOrientationEvent.requestPermission() === "granted") attach(); } catch (e) {}
+      });
+    } else attach();
+    (function loop() {
+      cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
+      sky.style.setProperty("--tilt-x", (cx * 11).toFixed(2) + "px");
+      sky.style.setProperty("--tilt-y", (cy * 9).toFixed(2) + "px");
+      requestAnimationFrame(loop);
+    })();
   }
 
   function renderDock() {

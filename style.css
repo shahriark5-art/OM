@@ -604,3 +604,9 @@ body.sheet-open { overflow: hidden; }
 .ritual-sensor-left{left:0}
 .ritual-sensor-right{right:0}
 .ritual-sensor-left.active-touch,.ritual-sensor-right.active-touch{opacity:1}
+
+
+/* حرکت حباب‌ها با کج شدن گوشی؛ عمق هر حباب متفاوت است */
+.bubble-sky .bubble:not(.bubble-link){
+  translate: calc(var(--tilt-x, 0px) * var(--depth, 0.7)) calc(var(--tilt-y, 0px) * var(--depth, 0.7));
+}
