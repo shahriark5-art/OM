@@ -81,14 +81,14 @@
     }
 
     /* قاب دایره‌ای تلسکوپ */
-    .telescope-shell {
+    .telescope-shell { touch-action:none; cursor:grab;
       position: relative;
       width: min(92vw, 390px);
       height: min(92vw, 390px);
       border-radius: 50%;
       padding: 26px;
       background:
-        repeating-conic-gradient(from 0deg, #3a4658 0deg 6deg, #232d3d 6deg 12deg);
+        repeating-conic-gradient(from var(--ring-rot,0deg), #3a4658 0deg 6deg, #232d3d 6deg 12deg);
       border: 2px solid #55637a;
       box-shadow:
         0 0 0 4px #101826,
@@ -282,6 +282,7 @@
       smoothVec: null,
       fovDeg: 62,
       timeOffsetH: 0,
+      guideMoon: false,
       opts: {
         constellations: true,
         labels: true,
@@ -787,6 +788,67 @@
         }
       });
 
+      // فلش راهنمای ماه
+      if (state.guideMoon) {
+        const m = cachedSky.planets.find(p => p.key === "Moon");
+        if (m) {
+          const mx = dot(m.vec, cam.right), my = dot(m.vec, cam.up), mz = dot(m.vec, cam.fwd);
+          const ang = Math.atan2(my, mx);
+          const sep = Math.acos(Math.max(-1, Math.min(1, mz))) * 180 / Math.PI;
+          if (sep > 4) {
+            const ax = cx + Math.cos(ang) * (radius - 30);
+            const ay = cy - Math.sin(ang) * (radius - 30);
+            ctx.save();
+            ctx.translate(ax, ay);
+            ctx.rotate(-ang);
+            ctx.globalAlpha = 0.55 + 0.3 * Math.sin(tNow * 3);
+            ctx.fillStyle = "#fde68a";
+            ctx.beginPath();
+            ctx.moveTo(16, 0); ctx.lineTo(-8, -9); ctx.lineTo(-3, 0); ctx.lineTo(-8, 9);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+            ctx.globalAlpha = 1;
+            ctx.font = "800 11px Vazirmatn, sans-serif";
+            ctx.fillStyle = "rgba(253,230,138,0.9)";
+            ctx.fillText("ماه " + Math.round(sep) + "°", cx, cy + radius - 16);
+          } else {
+            state.guideMoon = false;
+            const note = document.getElementById("statusNote");
+            if (note) note.textContent = "🌙 به ماه رسیدی؛ فلش راهنما محو شد.";
+            if (navigator.vibrate) { try { navigator.vibrate([40, 60, 40]); } catch(e) {} }
+          }
+        }
+      }
+
+      // اطلاعات جرم زیر نشانه‌گر مرکز
+      {
+        let best = null, bestD = 30;
+        cachedSky.planets.forEach(p => {
+          const pt = projectPoint(p.vec, cam, cx, cy, radius);
+          if (!pt) return;
+          const d = Math.hypot(pt.x - cx, pt.y - cy);
+          if (d < bestD) { bestD = d; best = { name: p.fa, az: p.az, alt: p.alt }; }
+        });
+        cachedSky.stars.forEach(st => {
+          if (!st.fa) return;
+          const pt = projectPoint(st.vec, cam, cx, cy, radius);
+          if (!pt) return;
+          const d = Math.hypot(pt.x - cx, pt.y - cy);
+          if (d < bestD) { bestD = d; best = { name: st.fa + " (" + st.id + ")", az: st.az, alt: st.alt, mag: st.mag }; }
+        });
+        const info = document.getElementById("objInfo");
+        if (info) {
+          if (best) {
+            const txt = "🎯 <b>" + best.name + "</b> • سمت " + Math.round(best.az) + "° • ارتفاع " +
+              Math.round(best.alt) + "°" + (best.mag !== undefined ? " • قدر ظاهری " + best.mag.toLocaleString("fa-IR") : "");
+            if (info.dataset.txt !== txt) { info.dataset.txt = txt; info.innerHTML = txt; }
+            info.style.display = "block";
+          } else if (info.dataset.txt) {
+            info.dataset.txt = ""; info.style.display = "none";
+          }
+        }
+      }
+
       // نشانه‌گر مرکز تلسکوپ (Crosshair)
       ctx.strokeStyle = "rgba(245, 197, 107, 0.3)";
       ctx.lineWidth = 1;
@@ -805,6 +867,39 @@
 
       requestAnimationFrame(drawFrame);
     }
+
+    // حلقه‌ی بزرگ‌نمایی دور پنجره: ساعت‌گرد = بزرگ‌تر، پادساعت‌گرد = کوچک‌تر
+    (function zoomRing() {
+      const shell = document.querySelector(".telescope-shell");
+      let active = null, lastAng = 0, rot = 0;
+      function angOf(e) {
+        const r = shell.getBoundingClientRect();
+        return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+      }
+      shell.addEventListener("pointerdown", e => {
+        if (e.target === canvas) return;
+        active = e.pointerId; lastAng = angOf(e);
+        shell.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      shell.addEventListener("pointermove", e => {
+        if (active !== e.pointerId) return;
+        const a = angOf(e);
+        let d = a - lastAng;
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        lastAng = a;
+        rot += d * 180 / Math.PI;
+        shell.style.setProperty("--ring-rot", rot + "deg");
+        state.fovDeg = Math.max(18, Math.min(100, state.fovDeg - d * 38));
+        const slider = document.getElementById("fovSlider");
+        if (slider) slider.value = Math.round(state.fovDeg);
+        const lbl = document.getElementById("fovLbl");
+        if (lbl) lbl.textContent = Math.round(state.fovDeg) + "°";
+      });
+      ["pointerup", "pointercancel"].forEach(ev =>
+        shell.addEventListener(ev, e => { if (active === e.pointerId) active = null; }));
+    })();
 
     // چرخش لمسی (دستی)
     let isDragging = false, lastX = 0, lastY = 0;
@@ -923,7 +1018,16 @@
     }
     function centerOnMoon() {
       const m = cachedSky.planets.find(p => p.key === "Moon");
-      if (m) { state.viewAz = m.az; state.viewAlt = Math.max(-10, m.alt); }
+      if (!m) return;
+      if (state.sensorActive) {
+        state.guideMoon = !state.guideMoon;
+        const note = document.getElementById("statusNote");
+        if (note) note.textContent = state.guideMoon
+          ? "فلش راهنما روشن است؛ گوشی را به سمتی بچرخان که فلش نشان می‌دهد تا به ماه برسی."
+          : "فلش راهنما خاموش شد.";
+      } else {
+        state.viewAz = m.az; state.viewAlt = Math.max(-10, m.alt);
+      }
     }
     function centerOnGate() { centerOnMoon(); }
     canvas.addEventListener("click", e => {
