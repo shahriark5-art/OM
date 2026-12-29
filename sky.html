@@ -119,14 +119,6 @@
       box-shadow: inset 0 0 0 3px rgba(10,15,26,.9), inset 0 0 34px rgba(0,0,0,.85);
     }
     .sky-stage{position:relative;display:flex;justify-content:center;margin:16px 0 6px}
-    .time-ring{
-      position:absolute;inset:-15px;border-radius:50%;z-index:1;touch-action:none;cursor:grab;
-      background:repeating-conic-gradient(from var(--time-rot,0deg), rgba(245,197,107,.75) 0deg 1.6deg, transparent 1.6deg 15deg);
-      -webkit-mask:radial-gradient(circle, transparent 63%, #000 64%, #000 71%, transparent 72%);
-              mask:radial-gradient(circle, transparent 63%, #000 64%, #000 71%, transparent 72%);
-      opacity:.5;transition:opacity .3s;
-    }
-    .time-ring.active{opacity:1;filter:drop-shadow(0 0 7px rgba(245,197,107,.8))}
     .pos-tc-l{top:-24px;left:calc(50% - 52px)}
     .pos-tc-r{top:-24px;left:calc(50% + 6px)}
     .icon-btn{
@@ -264,7 +256,6 @@
     </div>
 
     <div class="sky-stage">
-      <div class="time-ring" id="timeRing"></div>
       <div class="telescope-shell">
         <canvas id="skyCanvas"></canvas>
       </div>
@@ -897,14 +888,15 @@
 
     // حلقه‌ی زمان دور قاب: ساعت‌گرد = آینده، پادساعت‌گرد = گذشته
     (function timeRingGesture() {
-      const ring = document.getElementById("timeRing");
-      const stage = document.querySelector(".sky-stage");
+      const ring = document.querySelector(".telescope-shell");
+      const stage = ring;
       let active = null, lastAng = 0, rot = 0, refreshT = 0;
       function angOf(e) {
         const r = stage.getBoundingClientRect();
         return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
       }
       ring.addEventListener("pointerdown", e => {
+        if (e.target === canvas) return;
         active = e.pointerId; lastAng = angOf(e);
         ring.setPointerCapture(e.pointerId);
         e.preventDefault();
@@ -917,7 +909,7 @@
         if (d < -Math.PI) d += Math.PI * 2;
         lastAng = a;
         rot += d * 180 / Math.PI;
-        ring.style.setProperty("--time-rot", rot + "deg");
+        ring.style.setProperty("--ring-rot", rot + "deg");
         if (state.ringMode === "zoom") {
           state.fovDeg = Math.max(18, Math.min(100, state.fovDeg - d * 38));
           const note = document.getElementById("statusNote");
@@ -1047,9 +1039,7 @@
 
     function setTimeOffset(h) {
       state.timeOffsetH = Math.max(-12, Math.min(12, h));
-      const ring = document.getElementById("timeRing");
       const off = Math.abs(state.timeOffsetH) > 0.01;
-      if (ring) ring.classList.toggle("active", off);
       const note = document.getElementById("statusNote");
       if (note) note.textContent = off
         ? "آسمان " + (state.timeOffsetH > 0 ? "+" : "−") + Math.abs(state.timeOffsetH).toLocaleString("fa-IR") + " ساعت از الان؛ ساعت بالای پنجره تو را برمی‌گرداند."
@@ -1065,8 +1055,6 @@
       state.ringMode = mode;
       document.getElementById("clockBtn").classList.toggle("on", mode === "time");
       document.getElementById("zoomBtn").classList.toggle("on", mode === "zoom");
-      const ring = document.getElementById("timeRing");
-      if (ring) ring.classList.toggle("active", mode === "time" && Math.abs(state.timeOffsetH) > 0.01);
       const note = document.getElementById("statusNote");
       if (note) note.textContent = mode === "time"
         ? "حلقه‌ی چرخان حالا زمان را جلو و عقب می‌برد؛ دوباره ساعت را بزن تا به الان برگردی."
