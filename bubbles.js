@@ -147,7 +147,7 @@ window.BubbleHome = (function () {
 
   function linkBubbleHtml(b) {
     const click = b.action === "settings"
-      ? "window.openSetModal && window.openSetModal()"
+      ? "window.BubbleHome.open('settings')"
       : "location.href='" + b.href + "'";
     return `<button type="button" class="bubble bubble-link" data-bubble="${b.id}"
       aria-label="${b.label}" onclick="${click}">
@@ -158,6 +158,11 @@ window.BubbleHome = (function () {
 
   function renderSky() {
     const sky = document.getElementById("bubbleSky");
+    const prefs = window.OldmanPrefs ? window.OldmanPrefs() : {};
+    PANELS.forEach(pn => {
+      const el = sky && sky.querySelector('[data-bubble="' + pn.id + '"]');
+      if (el) el.style.display = (prefs.bubbleHidden && prefs.bubbleHidden[pn.id]) ? "none" : "";
+    });
     if (!sky || sky.dataset.rendered) return;
     sky.dataset.rendered = "1";
     sky.innerHTML = `
@@ -174,7 +179,7 @@ window.BubbleHome = (function () {
   function randomizeBubbles(sky) {
     const W = sky.clientWidth || window.innerWidth;
     const H = sky.clientHeight || window.innerHeight;
-    const baseSizes = [138, 120, 102, 96, 90, 86, 82, 78, 74, 70];
+    const baseSizes = [138, 120, 102, 96, 90, 86, 82, 78, 74, 70].map(v => v * ((window.OldmanPrefs ? window.OldmanPrefs().bubbleScale : 1) || 1));
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const topReserve = Math.max(H * 0.30, 238), bottomReserve = H - 90;
     let layout = null;
@@ -513,8 +518,8 @@ window.BubbleHome = (function () {
     speechPool = buildSpeechPool(lk, moon, act, centers, moonLock, decisions);
     if (!speechTimer) {
       rotateSpeech();
-      speechTimer = setInterval(rotateSpeech, 10000);
-      const refreshAi = () => fetchAiLines(lk, moon, act, centers).then(() => {
+      speechTimer = setInterval(rotateSpeech, ((window.OldmanPrefs ? window.OldmanPrefs().speechSec : 10) || 10) * 1000);
+      const refreshAi = () => (window.OldmanPrefs && window.OldmanPrefs().speechAi === false ? Promise.resolve() : fetchAiLines(lk, moon, act, centers)).then(() => {
         speechPool = buildSpeechPool(lk, moon, act, centers, moonLock, decisions);
       });
       refreshAi();
