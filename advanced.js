@@ -46,12 +46,61 @@ window.AdvancedModule = (function () {
     ).join("") + "</div>";
   }
 
+
+  const CROSS_GATES = { 24: "ذهن بازگشت‌گرت", 44: "غریزه‌ی شناخت آدم‌ها", 13: "شنونده‌ی قصه‌ها", 7: "جهت خاموش جمع" };
+  const NATAL = [7,8,9,10,11,12,13,15,23,24,28,37,44,50,54,60,63];
+  const PLANET_FA = ["خورشید","زمین","ماه","گره شمالی","گره جنوبی","عطارد","زهره","مریخ","مشتری","زحل","اورانوس","نپتون","پلوتو"];
+
+  function liveHtml() {
+    const st = window.OLDMAN_STATE;
+    if (!st || !st.pls) return '<div class="adv-card"><div class="adv-card-title">🌙 امروز روی نقشه‌ی تو</div><p>در حال خواندن آسمان…</p></div>';
+    const pls = st.pls, act = st.act || [], lk = st.lk;
+    const moon = pls[2];
+    const theme = (window.GATE_THEMES && window.GATE_THEMES[moon.gate]) || "";
+    const lines = [];
+    if (CROSS_GATES[moon.gate]) {
+      lines.push("ماه امروز دقیقاً روی دروازه‌ی " + moon.gate + " صلیب تجسمت نشسته؛ " + CROSS_GATES[moon.gate] + " امروز بیدار و فعال است. به این بخش از خودت امروز بیشتر گوش بده.");
+    } else {
+      lines.push("ماه امروز در «" + theme + "» است و روی هیچ‌کدام از چهار دروازه‌ی صلیب تجسمت نیست؛ روز، رنگ خودش را دارد و تو نمونه‌برداری‌اش می‌کنی.");
+    }
+    const hits = [];
+    pls.forEach((p, i) => { if (p && NATAL.includes(p.gate) && i !== 2) hits.push(PLANET_FA[i] + " روی دروازه‌ی " + p.gate + " تو"); });
+    if (hits.length) lines.push("آسمان امروز این‌جاهای نقشه‌ات را لمس می‌کند: " + hits.slice(0, 4).join("، ") + ". این دروازه‌ها امروز پررنگ‌تر از معمول حس می‌شوند.");
+    const centers = new Set();
+    act.forEach(x => (x.ch.c || []).forEach(c => centers.add(c)));
+    lines.push(centers.size >= 7
+      ? centers.size + " مرکز در تو روشن است؛ غارت را امروز محکم‌تر نگه دار و ورودی‌ها را خودت انتخاب کن."
+      : centers.size <= 3
+        ? "فقط " + centers.size + " مرکز روشن است؛ میدان خلوت است و غارت امن؛ روز خوبی برای خلوت و شنیدن حس بدنت است."
+        : centers.size + " مرکز روشن است؛ تعادل خوبی است، غارت را باز نگه دار ولی کلیدش دست خودت باشد.");
+    const hour = new Date().getHours();
+    lines.push(hour >= 6 && hour < 11
+      ? "برای هضم صدایت: صبح را با صدای دلخواهت شروع کن، موسیقی یا سکوت؛ بدنت با همان کوک می‌شود."
+      : hour >= 11 && hour < 17
+        ? "برای هضم صدایت: موقع غذا صدای محیط را آگاهانه انتخاب کن؛ بدن تو با صدا هم تغذیه می‌شود."
+        : hour >= 17 && hour < 23
+          ? "برای هضم صدایت: عصر صداها را کم کن؛ یک موسیقی ملایم یا سکوت، غارت را آرام می‌کند."
+          : "برای هضم صدایت: شب وقت سکوت غار است؛ بگذار بدنت در آرامش هضم کند.");
+    lines.push(lk && lk.total >= 65
+      ? "انگیزه‌ات «نیاز» است و موج امروز موافق؛ اگر کاری واقعاً لازم است، امروز وقتش است."
+      : "انگیزه‌ات «نیاز» است؛ اگر امروز از سر عذاب وجدان کاری می‌کنی، آن انتقال به «گناه» است، مکث کن.");
+    return '<div class="adv-card adv-live"><div class="adv-card-title">🌙 امروز روی نقشه‌ی تو</div>' +
+      '<div class="adv-card-sub">زنده • با آسمان همین لحظه به‌روز می‌شود</div>' +
+      lines.map(l => "<p style='margin-bottom:8px'>" + l + "</p>").join("") + "</div>";
+  }
+
+  function refreshLive() {
+    const el = document.getElementById("advLive");
+    if (el) el.innerHTML = liveHtml();
+  }
+
   function render() {
     const mount = document.getElementById("advancedMount");
     if (!mount || mount.dataset.rendered) return;
     mount.dataset.rendered = "1";
     mount.innerHTML =
       '<div class="adv-head">🧬 لایه‌های عمیق چارت تو<div class="adv-birth">' + BIRTH + '</div></div>' +
+      '<div id="advLive">' + liveHtml() + '</div>' +
       CARDS.map(c =>
         '<div class="adv-card"><div class="adv-card-title">' + c.icon + " " + c.title +
         '</div><div class="adv-card-sub">' + c.sub + '</div><p>' + c.body + "</p></div>"
@@ -63,5 +112,6 @@ window.AdvancedModule = (function () {
 
   document.addEventListener("DOMContentLoaded", render);
   setTimeout(render, 400);
+  setInterval(refreshLive, 60000);
   return { render };
 })();
