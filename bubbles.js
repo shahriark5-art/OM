@@ -174,9 +174,9 @@ window.BubbleHome = (function () {
   function randomizeBubbles(sky) {
     const W = sky.clientWidth || window.innerWidth;
     const H = sky.clientHeight || window.innerHeight;
-    const baseSizes = [146, 126, 106, 100, 94, 90, 86, 82, 78, 74];
+    const baseSizes = [138, 120, 102, 96, 90, 86, 82, 78, 74, 70];
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    const topReserve = H * 0.26 + 14, bottomReserve = H - 90;
+    const topReserve = Math.max(H * 0.30, 238), bottomReserve = H - 90;
     let layout = null;
     for (let round = 0; round < 60 && !layout; round++) {
       const scale = round < 25 ? 1 : 0.9;

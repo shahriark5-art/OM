@@ -639,3 +639,5 @@ body.sheet-open { overflow: hidden; }
 .adv-row b{color:#fde68a}
 .adv-theme{color:#94a3b8;font-size:.66rem}
 .adv-note{font-size:.72rem;color:#94a3b8;line-height:1.9;text-align:center;padding:4px 8px 14px}
+
+.bubble-sky .bubble{aspect-ratio:1/1;flex:none}
