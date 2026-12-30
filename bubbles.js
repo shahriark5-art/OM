@@ -182,7 +182,7 @@ window.BubbleHome = (function () {
       const scale = round < 25 ? 1 : 0.9;
       const order = shuffle(PANELS.slice());
       const sizes = shuffle(baseSizes.slice()).map(v => Math.min(v * scale, W * 0.4));
-      const placed = [];
+      const placed = [{ x: W / 2, y: 92, r: 98 }]; // پیرمرد بالا؛ حباب رویش نیفتد
       let okAll = true;
       for (let i = 0; i < order.length; i++) {
         let size = sizes[i], best = null;
@@ -390,7 +390,7 @@ window.BubbleHome = (function () {
       const raw = localStorage.getItem("oldman_decisions") || localStorage.getItem("decisions");
       if (raw) decisions = (JSON.parse(raw) || []).filter(d => d && d.status !== "archived").length;
     } catch (e) {}
-    setLive("advanced", "صلیب تجسد • متغیرها");
+    setLive("advanced", "");
     setLive("lunar", decisions > 0 ? decisions + " تصمیم در جریان" : (moon ? "ماه در دروازه‌ی " + moon.gate : ""));
 
     const pic = document.getElementById("picologyImgEl");
