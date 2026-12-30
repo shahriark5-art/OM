@@ -187,7 +187,7 @@ window.BubbleHome = (function () {
       for (let i = 0; i < order.length; i++) {
         let size = sizes[i], best = null;
         for (let attempt = 0; attempt < 500 && !best; attempt++) {
-          const r = size / 2, pad = 6;
+          const r = size / 2, pad = 15;
           const x = r + pad + Math.random() * Math.max(1, W - size - pad * 2);
           const y = topReserve + r + Math.random() * Math.max(1, bottomReserve - topReserve - size);
           if (placed.every(q => Math.hypot(q.x - x, q.y - y) >= q.r + r + pad)) best = { x, y, r, size };
@@ -208,7 +208,7 @@ window.BubbleHome = (function () {
       el.style.width = q.size + "px";
       el.style.height = q.size + "px";
       el.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
-      el.style.setProperty("--depth", (0.4 + Math.random() * 0.9).toFixed(2));
+      el.style.setProperty("--depth", (0.4 + Math.random() * 0.6).toFixed(2));
     });
   }
 
@@ -230,8 +230,8 @@ window.BubbleHome = (function () {
     } else attach();
     (function loop() {
       cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
-      sky.style.setProperty("--tilt-x", (cx * 11).toFixed(2) + "px");
-      sky.style.setProperty("--tilt-y", (cy * 9).toFixed(2) + "px");
+      sky.style.setProperty("--tilt-x", (cx * 6).toFixed(2) + "px");
+      sky.style.setProperty("--tilt-y", (cy * 5).toFixed(2) + "px");
       requestAnimationFrame(loop);
     })();
   }
@@ -442,7 +442,11 @@ window.BubbleHome = (function () {
     pool.push(greet + "؛ " + band[0], band[1]);
     if (theme) pool.push("ماه در «" + theme + "» است؛ رنگ امروز همین است، با همین رنگ نگاه کن.");
     if (moon) pool.push("ماه در دروازه‌ی " + moon.gate + " خط " + (moon.line || "") + "؛ " + (theme ? "تم «" + theme + "» را در آدم‌های امروز ببین." : "به رنگ روز دقت کن."));
-    if (moonLock) pool.push("قفل ماه برقرار است؛ کانال جامعه و توافق روشن شده، برای پیوند و گفتگو وقت خوبی است.");
+    if (moonLock) {
+      const lock = (act || []).find(x => x.isMoonLock);
+      const lockName = lock ? lock.ch.name.replace(/^کانال [۰-۹\-]+ \((.+)\)$/, "$1") : "";
+      pool.push("قفل ماه برقرار است" + (lockName ? "؛ کانال «" + lockName + "» روشن شده" : "") + "، این انرژی امروز در تو زنده است.");
+    }
     pool.push(centers.size >= 7
       ? centers.size + " مرکز در تو روشن است؛ انرژی قرضی زیاد است، یادت باشد مال تو نیست."
       : centers.size <= 3
@@ -510,9 +514,11 @@ window.BubbleHome = (function () {
     if (!speechTimer) {
       rotateSpeech();
       speechTimer = setInterval(rotateSpeech, 10000);
-      fetchAiLines(lk, moon, act, centers).then(() => {
+      const refreshAi = () => fetchAiLines(lk, moon, act, centers).then(() => {
         speechPool = buildSpeechPool(lk, moon, act, centers, moonLock, decisions);
       });
+      refreshAi();
+      setInterval(refreshAi, 600000);
     }
   }
 
