@@ -193,47 +193,51 @@ window.BubbleHome = (function () {
     initTilt(sky);
   }
 
-  // مدار دایره‌ای سه‌بعدی: همه‌ی حباب‌ها هم‌اندازه روی یک مدار؛ با کشیدن چپ/راست می‌چرخد،
-  // حباب جلو بزرگ و روشن، حباب پشت کوچک و کم‌نور
-  let orbitRot = 0, orbitVel = 0, orbitSky = null, orbitPanels = [];
+  // مدار دایره‌ای سه‌بعدی تخت: چرخش نرم با transform، متن و آیکون داخل حباب می‌مانند
+  let orbitRot = 0, orbitVel = 0, orbitSky = null, orbitPanels = [], orbitDragging = false, orbitTarget = null;
   function orbitLayout() {
     if (!orbitSky) return;
     const W = orbitSky.clientWidth || window.innerWidth;
     const H = orbitSky.clientHeight || window.innerHeight;
-    const cx = W / 2, cy = H * 0.60, rx = W * 0.36, ry = H * 0.235;
-    const base = 108 * ((window.OldmanPrefs ? window.OldmanPrefs().bubbleScale : 1) || 1);
+    const cx = W / 2, cy = H * 0.555, rx = W * 0.375, ry = H * 0.155;
+    const base = 112 * ((window.OldmanPrefs ? window.OldmanPrefs().bubbleScale : 1) || 1);
     const n = orbitPanels.length;
     orbitPanels.forEach((p, i) => {
       const el = orbitSky.querySelector('[data-bubble="' + p.id + '"]');
       if (!el) return;
       const a = orbitRot + (i * 2 * Math.PI) / n;
-      const depth = (Math.cos(a) + 1) / 2; // ۱ = جلو، ۰ = پشت
-      const scale = 0.52 + 0.58 * depth;
-      const size = base * scale;
+      const depth = (Math.cos(a) + 1) / 2;
+      const scale = 0.5 + 0.62 * depth;
       const x = cx + rx * Math.sin(a);
       const y = cy + ry * Math.cos(a);
-      el.style.left = (x - size / 2) + "px";
-      el.style.right = "auto";
-      el.style.top = (y - size / 2) + "px";
-      el.style.width = size + "px";
-      el.style.height = size + "px";
+      el.style.left = "0px"; el.style.right = "auto"; el.style.top = "0px";
+      el.style.width = base + "px"; el.style.height = base + "px";
+      el.style.transform = "translate3d(" + (x - base / 2).toFixed(1) + "px," + (y - base / 2).toFixed(1) + "px,0) scale(" + scale.toFixed(3) + ")";
       el.style.zIndex = String(2 + Math.round(depth * 10));
-      el.style.opacity = String(0.45 + 0.55 * depth);
-      el.style.filter = "brightness(" + (0.65 + 0.45 * depth).toFixed(2) + ")";
+      el.style.opacity = String(0.4 + 0.6 * depth);
+      el.style.filter = "brightness(" + (0.6 + 0.5 * depth).toFixed(2) + ")";
       el.dataset.depth = depth.toFixed(2);
     });
   }
-  function orbitSnap() {
-    const n = orbitPanels.length || 10;
-    const step = (2 * Math.PI) / n;
-    const target = Math.round(orbitRot / step) * step;
-    const from = orbitRot, t0 = performance.now();
-    (function anim(t) {
-      const k = Math.min(1, (t - t0) / 320);
-      orbitRot = from + (target - from) * (1 - Math.pow(1 - k, 3));
-      orbitLayout();
-      if (k < 1) requestAnimationFrame(anim);
-    })(t0);
+  function orbitLoop() {
+    if (!orbitDragging) {
+      if (orbitTarget !== null) {
+        const d = orbitTarget - orbitRot;
+        orbitRot += d * 0.12;
+        if (Math.abs(d) < 0.001) { orbitRot = orbitTarget; orbitTarget = null; }
+        orbitLayout();
+      } else if (Math.abs(orbitVel) > 0.0004) {
+        orbitRot += orbitVel;
+        orbitVel *= 0.95;
+        orbitLayout();
+        if (Math.abs(orbitVel) <= 0.004) {
+          const n = orbitPanels.length || 10, step = (2 * Math.PI) / n;
+          orbitTarget = Math.round(orbitRot / step) * step;
+          orbitVel = 0;
+        }
+      }
+    }
+    requestAnimationFrame(orbitLoop);
   }
   function randomizeBubbles(sky) {
     orbitSky = sky;
@@ -243,36 +247,33 @@ window.BubbleHome = (function () {
     orbitLayout();
     if (sky.dataset.orbitBound) return;
     sky.dataset.orbitBound = "1";
-    let dragging = false, lastX = 0, moved = 0;
+    sky.style.touchAction = "none";
+    let lastX = 0, lastT = 0;
     sky.addEventListener("pointerdown", e => {
       if (e.target.closest(".bubble-link-row") || e.target.closest(".oldman-wrap")) return;
-      dragging = true; moved = 0; lastX = e.clientX; orbitVel = 0;
+      orbitDragging = true; orbitTarget = null; orbitVel = 0;
+      lastX = e.clientX; lastT = performance.now();
+      try { sky.setPointerCapture(e.pointerId); } catch (err) {}
     });
     sky.addEventListener("pointermove", e => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX; lastX = e.clientX;
-      moved += Math.abs(dx);
-      orbitRot += dx * 0.008;
-      orbitVel = dx * 0.008;
+      if (!orbitDragging) return;
+      const now = performance.now();
+      const dx = e.clientX - lastX;
+      const dt = Math.max(1, now - lastT);
+      lastX = e.clientX; lastT = now;
+      const dRot = dx * 0.011;
+      orbitRot += dRot;
+      orbitVel = dRot * (16 / dt);
       orbitLayout();
     });
-    const endDrag = () => {
-      if (!dragging) return;
-      dragging = false;
-      if (moved > 6) {
-        let v = orbitVel;
-        (function inertia() {
-          if (Math.abs(v) < 0.002) { orbitSnap(); return; }
-          orbitRot += v; v *= 0.92; orbitLayout();
-          requestAnimationFrame(inertia);
-        })();
-      }
-    };
+    const endDrag = () => { orbitDragging = false; };
     sky.addEventListener("pointerup", endDrag);
     sky.addEventListener("pointercancel", endDrag);
     window.addEventListener("resize", orbitLayout);
+    requestAnimationFrame(orbitLoop);
   }
   function tap(id) {
+    if (Math.abs(orbitVel) > 0.01) return;
     const el = orbitSky && orbitSky.querySelector('[data-bubble="' + id + '"]');
     const depth = el ? parseFloat(el.dataset.depth || "1") : 1;
     if (depth < 0.82) {
@@ -282,13 +283,7 @@ window.BubbleHome = (function () {
       let target = -i * step;
       while (target - orbitRot > Math.PI) target -= 2 * Math.PI;
       while (target - orbitRot < -Math.PI) target += 2 * Math.PI;
-      const from = orbitRot, t0 = performance.now();
-      (function anim(t) {
-        const k = Math.min(1, (t - t0) / 420);
-        orbitRot = from + (target - from) * (1 - Math.pow(1 - k, 3));
-        orbitLayout();
-        if (k < 1) requestAnimationFrame(anim);
-      })(t0);
+      orbitTarget = target;
       return;
     }
     open(id);

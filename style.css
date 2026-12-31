@@ -667,3 +667,6 @@ body.sheet-open { overflow: hidden; }
 .b-env{width:min(88px,24vw);height:min(88px,24vw);left:40%;top:52%;background:radial-gradient(circle at 35% 28%, rgba(74,222,128,.4), rgba(5,26,16,.94) 72%);border-color:rgba(74,222,128,.65)}
 .b-condition{width:min(84px,23vw);height:min(84px,23vw);left:38%;top:78%;background:radial-gradient(circle at 35% 28%, rgba(244,114,182,.4), rgba(26,5,18,.94) 72%);border-color:rgba(244,114,182,.65)}
 .b-advanced{width:min(86px,23vw);height:min(86px,23vw);right:6%;top:47%}
+
+.bubble-sky .bubble:not(.bubble-link){overflow:hidden;will-change:transform;transition:none}
+.bubble-sky .bubble .bubble-live,.bubble-sky .bubble .bubble-label{max-width:88%;overflow:hidden;text-overflow:ellipsis}
