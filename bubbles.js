@@ -247,10 +247,15 @@ window.BubbleHome = (function () {
     orbitLayout();
     if (sky.dataset.orbitBound) return;
     sky.dataset.orbitBound = "1";
-    sky.style.touchAction = "none";
+    sky.style.touchAction = "pan-y";
     let lastX = 0, lastT = 0;
     sky.addEventListener("pointerdown", e => {
       if (e.target.closest(".bubble-link-row") || e.target.closest(".oldman-wrap")) return;
+      // چرخش فقط روی نوار مدار؛ بقیه‌ی صفحه برای رفرش و لمس آزاد است
+      const rect = sky.getBoundingClientRect();
+      const py = e.clientY - rect.top;
+      const cy = rect.height * 0.555, band = rect.height * 0.155 + 78;
+      if (py < cy - band || py > cy + band) return;
       orbitDragging = true; orbitTarget = null; orbitVel = 0;
       lastX = e.clientX; lastT = performance.now();
       try { sky.setPointerCapture(e.pointerId); } catch (err) {}

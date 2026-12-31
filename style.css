@@ -694,3 +694,10 @@ body.sheet-open { overflow: hidden; }
 }
 .speech-frame #oldmanSpeech.speech-out{opacity:0;transform:translateY(6px)}
 .oldman-wrap{width:min(150px,42vw)}
+
+/* کل صفحه اصلی در یک نمایش، بدون اسکرول، روی هر ابعاد گوشی */
+html,body{height:100dvh;overflow:hidden}
+.wrap{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.bubble-sky{flex:1 1 auto;min-height:0;height:auto}
+.bubble-link-row{bottom:6px}
+.bubble-link{width:min(62px,17vw);height:min(62px,17vw)}
