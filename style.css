@@ -662,3 +662,8 @@ body.sheet-open { overflow: hidden; }
 .pin-gate{position:fixed;inset:0;background:rgba(2,6,23,.96);z-index:9999;display:flex;align-items:center;justify-content:center}
 .pin-box{text-align:center;color:#e2e8f0;display:flex;flex-direction:column;gap:14px;align-items:center}
 .pin-box input{font-size:1.6rem;text-align:center;width:150px;padding:10px;border-radius:14px;background:#0f172a;color:#f5c56b;border:1px solid rgba(245,197,107,.5);letter-spacing:.4em}
+
+/* جای پشتیبان اگر چیدمان تصادفی جا نشد؛ هیچ حبابی کنار پیرمرد نمی‌ماند */
+.b-env{width:min(88px,24vw);height:min(88px,24vw);left:40%;top:52%;background:radial-gradient(circle at 35% 28%, rgba(74,222,128,.4), rgba(5,26,16,.94) 72%);border-color:rgba(74,222,128,.65)}
+.b-condition{width:min(84px,23vw);height:min(84px,23vw);left:38%;top:78%;background:radial-gradient(circle at 35% 28%, rgba(244,114,182,.4), rgba(26,5,18,.94) 72%);border-color:rgba(244,114,182,.65)}
+.b-advanced{width:min(86px,23vw);height:min(86px,23vw);right:6%;top:47%}

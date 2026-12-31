@@ -201,15 +201,15 @@ window.BubbleHome = (function () {
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const topReserve = Math.max(H * 0.30, 238), bottomReserve = H - 90;
     let layout = null;
-    for (let round = 0; round < 60 && !layout; round++) {
-      const scale = round < 25 ? 1 : 0.9;
+    for (let round = 0; round < 120 && !layout; round++) {
+      const scale = round < 25 ? 1 : round < 55 ? 0.92 : round < 85 ? 0.85 : 0.78;
       const order = shuffle(PANELS.slice());
       const sizes = shuffle(baseSizes.slice()).map(v => Math.min(v * scale, W * 0.4));
       const placed = [{ x: W / 2, y: 92, r: 98 }]; // پیرمرد بالا؛ حباب رویش نیفتد
       let okAll = true;
       for (let i = 0; i < order.length; i++) {
         let size = sizes[i], best = null;
-        for (let attempt = 0; attempt < 500 && !best; attempt++) {
+        for (let attempt = 0; attempt < 800 && !best; attempt++) {
           const r = size / 2, pad = 15;
           const x = r + pad + Math.random() * Math.max(1, W - size - pad * 2);
           const y = topReserve + r + Math.random() * Math.max(1, bottomReserve - topReserve - size);
