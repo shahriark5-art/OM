@@ -6,7 +6,7 @@ window.WeatherFortuneModule = (function() {
   let isBusy = false;
 
   const STAGE_TITLES = [
-    "🌤️ کلیک ۱: رادار ۳ تا ۶ ساعت آینده (موج حسی و ساعت تغییر فاز)",
+    "🌤️ کلیک ۱: رادار موج حسی و ساعت تغییر فاز ماه",
     "🌙 کلیک ۲: اتمسفر امشب (کیفیت روابط، آرامش ذهن و فرکانس خواب)",
     "☀️ کلیک ۳: پیش‌بینی فردا (ریتم انرژی از طلوع تا غروب)",
     "🧭 کلیک ۴: قطب‌نمای ثروت و معامله (نبض مالی و تصمیم در ۷۲ ساعت آینده)",
@@ -51,13 +51,32 @@ window.WeatherFortuneModule = (function() {
     const shiftDate = new Date(now.getTime() + moon.h * 3600000);
     const shiftClock = shiftDate.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
 
-    const future6hPls = window.calcPlanets ? window.calcPlanets(new Date(now.getTime() + 6 * 3600000)) : pls;
-    const futureTonightPls = window.calcPlanets ? window.calcPlanets(new Date(now.getTime() + 10 * 3600000)) : pls;
-    const futureTmrPls = window.calcPlanets ? window.calcPlanets(new Date(now.getTime() + 24 * 3600000)) : pls;
+    const at = d => window.calcPlanets ? window.calcPlanets(d) : pls;
+    // لنگرهای واقعی: نیم ساعت بعد از ورود ماه به دروازه‌ی بعدی، امشب ۲۲، فردا ۸ و ۱۸
+    const afterShiftPls = at(new Date(shiftDate.getTime() + 30 * 60000));
+    const tonight = new Date(now); tonight.setHours(22, 0, 0, 0);
+    if (tonight <= now) tonight.setTime(now.getTime() + 3600000);
+    const tonightPls = at(tonight);
+    const tmr8 = new Date(now); tmr8.setDate(tmr8.getDate() + 1); tmr8.setHours(8, 0, 0, 0);
+    const tmr18 = new Date(tmr8); tmr18.setHours(18, 0, 0, 0);
+    const tmr8Pls = at(tmr8), tmr18Pls = at(tmr18);
 
-    const fMoon6h = future6hPls[2];
-    const fMoonTonight = futureTonightPls[2];
-    const fMoonTmr = futureTmrPls[2];
+    const fMoonAfter = afterShiftPls[2];
+    const fMoonTonight = tonightPls[2];
+    const fMoonTmr = tmr8Pls[2];
+    const fMoonTmrEve = tmr18Pls[2];
+
+    // شانس ۷۲ ساعت آینده از نمونه‌های واقعی فردا و پس‌فردا، نه درصد همین لحظه
+    let luck72 = "";
+    if (window.calcGalacticLuck && window.collectActiveChannels) {
+      const samples = [24, 48, 72].map(h => {
+        const d = new Date(now.getTime() + h * 3600000);
+        const p = at(d);
+        return window.calcGalacticLuck(p, window.collectActiveChannels(p), d);
+      });
+      const avg = k => Math.round(samples.reduce((a, x) => a + (x[k] || 0), 0) / samples.length);
+      luck72 = "میانگین سه روز آینده: شانس کل " + avg("total") + "%، مالی " + avg("wealth") + "%، روابط " + avg("love") + "%، اقدام " + avg("action") + "%";
+    }
 
     return {
       nowClock: now.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }),
@@ -65,16 +84,17 @@ window.WeatherFortuneModule = (function() {
       moonHoursLeft: window.fmtH ? window.fmtH(moon.h) : "چند ساعت دیگر",
       currentFeel: (window.GATE_FEELINGS && window.GATE_FEELINGS[moon.gate]) || "شفافیت ذهنی و آرامش",
       currentTheme: (window.GATE_THEMES && window.GATE_THEMES[moon.gate]) || "حضور در اکنون",
-      sunTheme: (window.GATE_THEMES && window.GATE_THEMES[sun.gate]) || "روشنایی آگاهی",
-      feel6h: (window.GATE_FEELINGS && window.GATE_FEELINGS[fMoon6h.gate]) || "تغییر تدریجی ریتم درونی",
+      sunTheme: (window.GATE_THEMES && window.GATE_THEMES[tmr8Pls[0].gate]) || "روشنایی آگاهی",
+      feel6h: (window.GATE_FEELINGS && window.GATE_FEELINGS[fMoonAfter.gate]) || "تغییر تدریجی ریتم درونی",
       feelTonight: (window.GATE_FEELINGS && window.GATE_FEELINGS[fMoonTonight.gate]) || "آرامش شبانه و ته‌نشین شدن افکار",
       feelTmr: (window.GATE_FEELINGS && window.GATE_FEELINGS[fMoonTmr.gate]) || "موج تازه انرژی و دیدگاه نو",
+      feelTmrEve: (window.GATE_FEELINGS && window.GATE_FEELINGS[fMoonTmrEve.gate]) || "آرامش غروب",
       mercTheme: (window.GATE_THEMES && window.GATE_THEMES[merc.gate]) || "گفتگوی شفاف",
-      venTheme: (window.GATE_THEMES && window.GATE_THEMES[ven.gate]) || "همدلی و لطافت",
+      venTheme: (window.GATE_THEMES && window.GATE_THEMES[tonightPls[6].gate]) || "همدلی و لطافت",
       marsTheme: (window.GATE_THEMES && window.GATE_THEMES[mars.gate]) || "قدرت اقدام",
       jupTheme: (window.GATE_THEMES && window.GATE_THEMES[jup.gate]) || "گشایش و برکت",
       activeMoods: act && act.length > 0 ? act.map(x => x.ch.mood).join(" و ") : "سکوت و شفافیت آینه‌ای",
-      luckSummary: lk ? ("شانس کل: " + lk.total + "%، مالی: " + lk.wealth + "%، روابط: " + lk.love + "%، اقدام: " + lk.action + "%") : ""
+      luckSummary: luck72
     };
   }
 
@@ -84,7 +104,7 @@ window.WeatherFortuneModule = (function() {
 
     if (stage === 1) {
       return baseRules +
-        "موضوع: پیش‌بینی رادار آب‌وهوای حسی برای ۳ تا ۶ ساعت آینده.\n" +
+        "موضوع: پیش‌بینی رادار آب‌وهوای حسی تا ساعت تغییر فاز ماه و پس از آن.\n" +
         "داده‌های زمان: الان ساعت " + snap.nowClock + " است و تا ساعت " + snap.shiftClock + " (" + snap.moonHoursLeft + ") موج فعلی ادامه دارد و سپس فاز انرژی عوض می‌شود.\n" +
         "حس فعلی فضا: «" + snap.currentFeel + "» همراه با «" + snap.activeMoods + "». و حس پس از تغییر ساعت " + snap.shiftClock + ": «" + snap.feel6h + "».\n" +
         "به شهریار دقیق بگو از الان تا ساعت " + snap.shiftClock + " حال و هوای درونی و محیط چطور است و بعد از آن ساعت چه تغییری در تمرکز و انرژی‌اش رخ می‌دهد.";
@@ -98,7 +118,7 @@ window.WeatherFortuneModule = (function() {
     if (stage === 3) {
       return baseRules +
         "موضوع: پیش‌بینی آب‌وهوای روحی و کاری فردا (از صبح تا شب).\n" +
-        "موج غالب فردا: «" + snap.feelTmr + "» در کنار انرژی خورشیدی «" + snap.sunTheme + "».\n" +
+        "موج صبح فردا (ساعت ۸): «" + snap.feelTmr + "» و موج غروب فردا (ساعت ۱۸): «" + snap.feelTmrEve + "» در کنار انرژی خورشیدی فردا «" + snap.sunTheme + "».\n" +
         "ریتم فردا را از صبح تا غروب ترسیم کن؛ بگو بهترین زمان فردا برای کارهای مهم چه موقع است و در چه ساعاتی باید از فشار آوردن به خود پرهیز کند.";
     }
     if (stage === 4) {
