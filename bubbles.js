@@ -277,6 +277,18 @@ window.BubbleHome = (function () {
     window.addEventListener("resize", orbitLayout);
     requestAnimationFrame(orbitLoop);
   }
+  // رفرش با پایین کشیدن از بالای صفحه (چون چیدمان قفل است، رفرش مرورگر کار نمی‌کند)
+  (function pullRefresh() {
+    let startY = null;
+    document.addEventListener("pointerdown", e => {
+      if (e.clientY < window.innerHeight * 0.34 && !e.target.closest(".bubble-sheet")) startY = e.clientY;
+    }, true);
+    document.addEventListener("pointermove", e => {
+      if (startY === null) return;
+      if (e.clientY - startY > 90) { startY = null; location.reload(); }
+    }, true);
+    document.addEventListener("pointerup", () => { startY = null; }, true);
+  })();
   function tap(id) {
     if (Math.abs(orbitVel) > 0.01) return;
     const el = orbitSky && orbitSky.querySelector('[data-bubble="' + id + '"]');
@@ -560,7 +572,11 @@ window.BubbleHome = (function () {
     speechIdx++;
     if (speech.textContent !== line) {
       speech.classList.add("speech-out");
-      setTimeout(() => { speech.textContent = line; speech.classList.remove("speech-out"); }, 320);
+      setTimeout(() => {
+        speech.textContent = line;
+        speech.style.fontSize = line.length > 110 ? "0.78em" : line.length > 82 ? "0.88em" : "";
+        speech.classList.remove("speech-out");
+      }, 320);
     }
   }
 
