@@ -554,8 +554,8 @@ window.BubbleHome = (function () {
     const line = speechPool[speechIdx % speechPool.length];
     speechIdx++;
     if (speech.textContent !== line) {
-      speech.style.opacity = "0";
-      setTimeout(() => { speech.textContent = line; speech.style.opacity = "1"; }, 320);
+      speech.classList.add("speech-out");
+      setTimeout(() => { speech.textContent = line; speech.classList.remove("speech-out"); }, 320);
     }
   }
 

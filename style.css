@@ -670,3 +670,27 @@ body.sheet-open { overflow: hidden; }
 
 .bubble-sky .bubble:not(.bubble-link){overflow:hidden;will-change:transform;transition:none}
 .bubble-sky .bubble .bubble-live,.bubble-sky .bubble .bubble-label{max-width:88%;overflow:hidden;text-overflow:ellipsis}
+
+/* حباب گفتگوی پیرمرد: ارتفاع ثابت دوخطی، دم به سمت صورت پیرمرد */
+.speech-frame{
+  position:relative;height:66px;max-width:min(94%,430px);margin:4px auto 10px;
+  padding:8px 18px;border-radius:22px;
+  background:linear-gradient(150deg, rgba(245,197,107,.18), rgba(15,23,42,.88) 55%);
+  border:1px solid rgba(245,197,107,.55);
+  box-shadow:0 10px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14), 0 0 24px rgba(245,197,107,.12);
+  backdrop-filter:blur(8px);
+}
+.speech-frame::after{
+  content:"";position:absolute;bottom:-9px;left:50%;width:18px;height:18px;
+  transform:translateX(-50%) rotate(45deg);
+  background:linear-gradient(150deg, rgba(245,197,107,.18), rgba(15,23,42,.92));
+  border-right:1px solid rgba(245,197,107,.55);
+  border-bottom:1px solid rgba(245,197,107,.55);
+  border-bottom-right-radius:4px;
+}
+.speech-frame #oldmanSpeech{
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  transition:opacity .32s ease, transform .32s ease;
+}
+.speech-frame #oldmanSpeech.speech-out{opacity:0;transform:translateY(6px)}
+.oldman-wrap{width:min(150px,42vw)}
