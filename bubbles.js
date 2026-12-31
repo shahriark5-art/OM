@@ -5,6 +5,24 @@
 // بین بخش‌ها را می‌دهد. پیرمرد در مرکز آسمان حضور دارد.
 // =========================================================================
 window.BubbleHome = (function () {
+  // خودبه‌روزرسانی: اگر نسخه‌ی تازه‌ای روی سایت بود، یک بار خودکار رفرش کن
+  (function selfUpdate() {
+    try {
+      const cur = (document.querySelector('script[src*="bubbles.js"]') || {}).src || "";
+      const curV = (cur.match(/bubbles\.js\?v=([\d.]+)/) || [])[1];
+      if (!curV || sessionStorage.getItem("oldman_self_updated") === curV) return;
+      fetch("index.html?u=" + Date.now(), { cache: "no-store" })
+        .then(r => r.text())
+        .then(html => {
+          const m = html.match(/bubbles\.js\?v=([\d.]+)/);
+          if (m && m[1] !== curV) {
+            sessionStorage.setItem("oldman_self_updated", m[1]);
+            location.reload();
+          }
+        }).catch(() => {});
+    } catch (e) {}
+  })();
+
   const PANELS = [
     { id: "luck", icon: "🧭", label: "آمپر شانس", cls: "b-luck" },
     { id: "gems", icon: "💎", label: "نگین امروز", cls: "b-gems" },
