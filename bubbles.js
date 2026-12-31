@@ -206,7 +206,7 @@ window.BubbleHome = (function () {
     layout.order.forEach((p, i) => {
       const el = sky.querySelector('[data-bubble="' + p.id + '"]');
       if (!el) return;
-      const q = layout.placed[i];
+      const q = layout.placed[i + 1]; // placed[0] مانع پیرمرد است
       el.style.left = (q.x - q.r) + "px";
       el.style.right = "auto";
       el.style.top = (q.y - q.r) + "px";
