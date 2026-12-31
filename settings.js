@@ -19,7 +19,7 @@ window.SettingsModule = (function () {
 
   function prefs() {
     return Object.assign({
-      bubbleHidden: {}, bubbleScale: 1, tilt: true, speechSec: 10, speechAi: true,
+      bubbleHidden: {}, bubbleScale: 1, tilt: true, speechSec: 20, speechAi: true,
       speechFont: 1, musicOn: false, musicVol: 0.5, redDefault: false, wakeLock: true
     }, get("oldman_prefs_v1", {}));
   }
