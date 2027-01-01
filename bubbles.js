@@ -642,6 +642,23 @@ window.BubbleHome = (function () {
       if (!env) pool.push("هنوز حس بدنت را ثبت نکرده‌ای؛ یک ثبت کوچک، نقشه‌ی محیطت را کامل‌تر می‌کند.");
       else pool.push("امروز حس بدنت را خوانده‌ای؛ رفلکتوری که خودش را می‌خواند، گم نمی‌شود.");
     } catch (e) {}
+
+    // گزارش حباب‌ها به پیرمرد: هر بخش خلاصه‌اش را به پیام‌ها می‌دهد
+    try {
+      const r = window.ResonanceModule && window.ResonanceModule.compute();
+      if (r) {
+        if (r.dims.surprise >= 70) pool.push("احتمال شگفتی امروز بالاست؛ چشم‌هایت را باز نگه دار، نشانه نزدیک است.");
+        if (r.dims.clarity >= 70) pool.push("وضوحت امروز بالاست؛ الگوهایی را می‌بینی که دیگران نمی‌بینند.");
+        if (r.dims.friction >= 65) pool.push("اصطکاک در هواست؛ امروز فشار نیاور، مشاهده کن.");
+        if (r.best && r.best.h <= 3) pool.push("پنجره‌ی اوجت نزدیک است؛ آماده باش، موج دارد می‌رسد.");
+      }
+    } catch (e) {}
+    try {
+      const cond = JSON.parse(localStorage.getItem("oldman_condition_log_v1") || "[]");
+      const today = new Date().toDateString();
+      const mine = cond.filter(e => new Date(e.ts).toDateString() === today && e.verdict === "conditioned");
+      if (mine.length) pool.push("امروز صدای شرطی‌سازی را شناختی؛ همین شناختن، نیمی از رهایی است.");
+    } catch (e) {}
     // سه جمله‌ی خرد از بانک، چرخشی بر اساس ساعت و روز تا تکراری نشود
     const seed = Math.floor(Date.now() / 3600000);
     for (let k = 0; k < 3; k++) pool.push(REFLECTOR_WISDOM[(seed * 3 + k * 17) % REFLECTOR_WISDOM.length]);
@@ -679,12 +696,21 @@ window.BubbleHome = (function () {
       const chans = (act || []).slice(0, 4).map(x => x.ch.name).join("، ");
       const hour = new Date().getHours();
       const seen = seenLines().slice(-24).join(" | ");
+      let bubbleReport = "";
+      try {
+        const r = window.ResonanceModule && window.ResonanceModule.compute();
+        if (r) bubbleReport = " گزارش حباب هم‌نوایی: جریان " + r.dims.flow + "، اصطکاک " + r.dims.friction + "، وضوح " + r.dims.clarity + "، شگفتی " + r.dims.surprise + "؛ راهنمایش: " + r.guide;
+        const gem = window.__gemPrimary;
+        if (gem) bubbleReport += " نگین امروز: " + gem.short + ".";
+        const env = window.EnvModule && window.EnvModule.todaySummary();
+        if (env) bubbleReport += " حس بدن امروز: " + env.label + ".";
+      } catch (e) {}
       const res = await window.OldmanAI.call({
         system: "تو «پیرمرد» هستی؛ استاد پیر تبتی و همدم شخصی شهریار، رفلکتور ۶/۲ با صلیب تجسم، محیط غارها، هضم صدا، حس غالب احساس و انگیزه‌ی نیاز. مثل یک استاد پیر حرف می‌زنی: آرام، تصویری، عمیق، گاهی کوان‌گونه و گاهی با یک سؤال که ذهن را باز می‌کند. داده را به تصویر تبدیل می‌کنی، نه به عدد. هیچ عدد دروازه و کانال و درصد و اصطلاح خشک فنی نمی‌گویی. فارسی روان و صمیمی.",
         prompt: "وضعیت الان شهریار: ساعت " + hour + "، موج روز " + (lk.total >= 65 ? "موافق و روان" : lk.total >= 45 ? "متعادل" : "سنگین و اصطکاکی") +
           "، رنگ ماه «" + theme + "»، میدان " + (centers.size >= 7 ? "شلوغ و پرعبور" : centers.size <= 3 ? "خلوت و آرام" : "متعادل") +
           "، انرژی‌های فعال: " + (chans || "سکوت") +
-          ". دقیقاً ۸ جمله‌ی جداگانه بنویس، هر جمله در یک خط، بدون شماره و نشانه و بدون محدودیت کلمه؛ ولی هر جمله باید در حباب گفتگو جا شود، پس خیلی بلندش نکن. ترکیب: دو نظر شخصی و صمیمی از استاد به شاگردش، دو راهنمای عملی برای همین ساعت، یک نکته‌ی رفلکتوری عمیق، یک جمله‌ی شاعرانه‌ی تصویری، یک پرسش کوان‌گونه و یک جمله درباره‌ی بدن و غار و صدا. هیچ‌کدام نباید شبیه این جمله‌های امروز باشد: " + (seen || "—"),
+          " + bubbleReport + ". دقیقاً ۸ جمله‌ی جداگانه بنویس، هر جمله در یک خط، بدون شماره و نشانه و بدون محدودیت کلمه؛ ولی هر جمله باید در حباب گفتگو جا شود، پس خیلی بلندش نکن. ترکیب: دو نظر شخصی و صمیمی از استاد به شاگردش، دو راهنمای عملی برای همین ساعت، یک نکته‌ی رفلکتوری عمیق، یک جمله‌ی شاعرانه‌ی تصویری، یک پرسش کوان‌گونه و یک جمله درباره‌ی بدن و غار و صدا. هیچ‌کدام نباید شبیه این جمله‌های امروز باشد: " + (seen || "—"),
         temperature: 0.95, maxTokens: 900, timeoutMs: 45000
       });
       if (res && res.ok && res.text) {
