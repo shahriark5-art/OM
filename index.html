@@ -284,7 +284,7 @@
   <script src="ai.js?v=2.0.2"></script>
   <script src="core.js?v=3.1"></script>
   <script src="gems.js?v=2.6"></script>
-    <script src="resonance.js?v=1.1"></script>
+    <script src="resonance.js?v=1.2"></script>
   <script src="lunar.js?v=2.5.1"></script>
   <script src="weather.js?v=1.9"></script>
   <script src="picology.js?v=1.8.1"></script>
@@ -308,15 +308,7 @@
           window.OLDMAN_STATE.lk
         );
       }
-      if (window.GalacticLuckModule && window.OLDMAN_STATE) {
-        if (window.ResonanceModule) window.ResonanceModule.render();
-        window.GalacticLuckModule.update(
-          window.OLDMAN_STATE.now,
-          window.OLDMAN_STATE.pls,
-          window.OLDMAN_STATE.act,
-          window.OLDMAN_STATE.lk
-        );
-      }
+      if (window.ResonanceModule && window.OLDMAN_STATE) window.ResonanceModule.render();
       if (window.LunarCompassModule) {
         window.LunarCompassModule.render();
       }
@@ -339,9 +331,7 @@
       if (typeof origSetLuckMode === "function") {
         origSetLuckMode(mode);
       }
-      if (window.GalacticLuckModule) {
-        window.GalacticLuckModule.sync();
-      }
+
     };
 
     window.runApp(true);
