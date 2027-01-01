@@ -12,29 +12,84 @@ window.ResonanceModule = (function () {
     const bias = Math.max(-14, Math.min(14, diffs.reduce((s, x) => s + x, 0) / diffs.length));
     return { n: list.length, bias, ready: true };
   }
+  // --- منطق دقیق چهار موج ---
+  // هر موج اول «خام» از چارت لحظه‌ای ساخته می‌شود، بعد با توزیع واقعی یک سال
+  // کالیبره می‌شود (صدک)، تا کل بازه‌ی ۳ تا ۹۷ واقعاً استفاده شود:
+  // نمره‌ی ۵۰ یعنی دقیقاً میانه‌ی سال تو، ۹۰ یعنی جزو ۱۰٪ بهترین ساعت‌های سال.
+  const QUANTILES = {
+    flow: [10.2,22.6,29.6,42.8,57.3,69.9,79.3,83.8,90.6], friction: [8.9,14.8,19.3,28.8,42,58.9,73.9,84,103.4],
+    clarity: [28,37,42,50,58,66,72,74,80], surprise: [22,30,30,34.2,52,64.2,75.8,80,88]
+  };
+  const Q_SCORES = [3, 10, 18, 35, 50, 65, 82, 90, 97];
+  function percentile(dim, raw) {
+    const q = QUANTILES[dim];
+    if (!q[4]) return clamp(raw);
+    if (raw <= q[0]) return Q_SCORES[0];
+    for (let i = 1; i < q.length; i++) {
+      if (raw <= q[i]) {
+        const t = (raw - q[i-1]) / Math.max(0.001, q[i] - q[i-1]);
+        return clamp(Q_SCORES[i-1] + t * (Q_SCORES[i] - Q_SCORES[i-1]));
+      }
+    }
+    return Q_SCORES[Q_SCORES.length - 1];
+  }
+  function rawDims(pls, act, lk, date) {
+    const moon = pls[2], sun = pls[0];
+    const centers = new Set(); (act || []).forEach(x => (x.ch.c || []).forEach(c => centers.add(c)));
+    const moonLock = (act || []).some(x => x.isMoonLock);
+    const exalted = moon && window.EXALTED_GATES.has(moon.gate);
+    const detriment = moon && window.DETRIMENT_GATES.has(moon.gate);
+    const motorThroat = (act || []).some(x => {
+      const c = x.ch.c || [];
+      return c.includes("throat") && c.some(m => ["sacral","heart","solar","root"].includes(m));
+    });
+    const elong = ((moon.lon - sun.lon) % 360 + 360) % 360;
+    const illum = (1 - Math.cos(elong * Math.PI / 180)) / 2;
+    const waxing = elong < 180;
+    const diff = Math.abs(((moon.lon - window.NATAL_SUN_LON) % 360 + 360) % 360);
+    const ang = diff > 180 ? 360 - diff : diff;
+    const gauss = (c, sg) => Math.exp(-Math.pow(ang - c, 2) / (2 * sg * sg));
+    const hour = date.getHours();
+    const lineVal = { 6: 14, 2: 10, 1: 6, 5: 4, 4: 0, 3: -12 }[moon.line] || 0;
+    const crossGate = [24, 44, 13, 7].includes(moon.gate);
+
+    const flow = 0.45 * lk.action + 0.35 * lk.total
+      + (moonLock ? 8 : 0) + (motorThroat ? 6 : 0)
+      + (waxing ? illum * 6 : (1 - illum) * 2)
+      + (exalted ? 5 : 0) - (detriment ? 6 : 0)
+      + Math.min(6, (act || []).length * 1.2);
+    const friction = 100 - (0.55 * lk.total + 0.45 * lk.action)
+      + (detriment ? 10 : 0) + 9 * gauss(90, 10) + 8 * gauss(180, 12)
+      + (centers.size >= 8 ? 8 : centers.size >= 7 ? 4 : 0)
+      + ((act || []).length === 0 ? 10 : 0) - (moonLock ? 6 : 0) - (exalted ? 4 : 0);
+    const clarity = 50 + lineVal
+      + (centers.size <= 3 ? 12 : centers.size <= 6 ? 4 : centers.size === 7 ? -4 : -10)
+      + (exalted ? 8 : 0) - (detriment ? 8 : 0)
+      + (hour >= 5 && hour < 11 ? 6 : hour >= 23 || hour < 4 ? -5 : 0)
+      + (illum < 0.12 || illum > 0.88 ? 4 : 0);
+    const surprise = 30 + (moonLock ? 24 : 0) + (exalted ? 16 : 0)
+      + Math.max(0, lk.total - 55) * 0.6
+      + ((act || []).length >= 5 ? 8 : 0) + (crossGate ? 14 : 0)
+      + (moon.line === 6 ? 8 : 0) - (detriment ? 8 : 0);
+    return { flow, friction, clarity, surprise };
+  }
   function compute() {
     const st = window.OLDMAN_STATE; if (!st) return null;
     const { pls, act, lk } = st;
-    const moon = pls[2];
-    const centers = new Set(); (act || []).forEach(x => (x.ch.c || []).forEach(c => centers.add(c)));
     const env = window.EnvModule && window.EnvModule.todaySummary();
     const cal = calibration();
-    const hour = new Date().getHours();
-    const moonLock = (act || []).some(x => x.isMoonLock);
-    const exalted = moon && window.EXALTED_GATES && window.EXALTED_GATES.has(moon.gate);
-    const detriment = moon && window.DETRIMENT_GATES && window.DETRIMENT_GATES.has(moon.gate);
-
-    let flow = 0.55 * lk.action + 0.45 * lk.total + (moonLock ? 6 : 0);
-    let friction = 100 - (0.6 * lk.total + 0.4 * lk.action) + (detriment ? 8 : 0) - (moonLock ? 5 : 0);
-    let clarity = 50 + (moon && (moon.line === 6 || moon.line === 2) ? 12 : moon && moon.line === 3 ? -10 : 0)
-      + (centers.size <= 3 ? 10 : centers.size >= 8 ? -8 : 2)
-      + (env ? env.avg * 7 : 0)
-      + (hour >= 5 && hour < 11 ? 5 : hour >= 23 || hour < 4 ? -4 : 0);
-    let surprise = 38 + (moonLock ? 22 : 0) + (exalted ? 14 : 0) + Math.max(0, lk.total - 60) * 0.5
-      + (env && env.avg > 0.5 ? 8 : 0);
-    // کالیبراسیون شخصی روی جریان و وضوح
-    flow += cal.bias * 0.7; clarity += cal.bias * 0.5; friction -= cal.bias * 0.4;
-
+    const raw = rawDims(pls, act, lk, new Date());
+    const dims = {
+      flow: percentile("flow", raw.flow),
+      friction: percentile("friction", raw.friction),
+      clarity: percentile("clarity", raw.clarity),
+      surprise: percentile("surprise", raw.surprise)
+    };
+    // لایه‌ی شخصی روی صدک آسمانی: حس بدن امروز + کالیبراسیون یادگرفته‌شده
+    if (env) { dims.flow = clamp(dims.flow + env.avg * 4); dims.clarity = clamp(dims.clarity + env.avg * 5); }
+    dims.flow = clamp(dims.flow + cal.bias * 0.7);
+    dims.clarity = clamp(dims.clarity + cal.bias * 0.5);
+    dims.friction = clamp(dims.friction - cal.bias * 0.4);
     // پنجره‌ی بعدی: اسکن ۲۴ ساعت
     let best = null;
     for (let h = 1; h <= 24; h++) {
@@ -50,7 +105,6 @@ window.ResonanceModule = (function () {
       const p = window.calcPlanets(dt), a = window.collectActiveChannels(p);
       week.push({ d: dt, s: window.calcGalacticLuck(p, a, dt).total });
     }
-    const dims = { flow: clamp(flow), friction: clamp(friction), clarity: clamp(clarity), surprise: clamp(surprise) };
     const guide = dims.flow >= 70 && dims.clarity >= 60 ? "روز اقدام و تصمیم است؛ گام را بردار."
       : dims.flow >= 70 ? "انرژی برای اقدام هست ولی وضوح کم است؛ عمل کن، تصمیم بزرگ را نگه دار."
       : dims.friction >= 65 ? "اصطکاک بالاست؛ مشاهده و نمونه‌برداری، نه فشار آوردن."
@@ -126,7 +180,7 @@ window.ResonanceModule = (function () {
     const days = ["یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه"];
     box.innerHTML =
       '<div style="font-weight:800;font-size:1.05em">🌊 آمپر هم‌نوایی</div>' +
-      '<div style="opacity:.75;font-size:.82em;margin-bottom:6px">رابطه‌ی تو با آسمان و محیط؛ نه فقط آسمان. اطمینان سنجش: ' + fa(r.conf) + '٪</div>' +
+      '<div style="opacity:.75;font-size:.82em;margin-bottom:6px">هر نمره صدک همان ساعت در سال توست؛ ۵۰ میانه‌ی سال، ۹۰ جزو بهترین‌ها. اطمینان: ' + fa(r.conf) + '٪</div>' +
       bar("جریان", "🌀", r.dims.flow, "linear-gradient(90deg,#0ea5e9,#22c55e)") +
       bar("اصطکاک", "🪨", r.dims.friction, "linear-gradient(90deg,#f59e0b,#ef4444)") +
       bar("وضوح", "🔮", r.dims.clarity, "linear-gradient(90deg,#8b5cf6,#ec4899)") +
@@ -144,5 +198,5 @@ window.ResonanceModule = (function () {
         : "🎯 کالیبراسیون شخصی: " + fa(r.cal.n) + " از ۵ ثبت حس بدنی؛ در محیط‌سنج ثبت کن تا آمپر از خودت یاد بگیرد.") +
       "</div>" + pulseHtml();
   }
-  return { render, compute, pulse, signal };
+  return { render, compute, pulse, signal, _raw: rawDims };
 })();
