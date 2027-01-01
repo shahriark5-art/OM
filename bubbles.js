@@ -24,7 +24,7 @@ window.BubbleHome = (function () {
   })();
 
   const PANELS = [
-    { id: "luck", icon: "🧭", label: "آمپر شانس", cls: "b-luck" },
+    { id: "luck", icon: "🌊", label: "هم‌نوایی", cls: "b-luck" },
     { id: "gems", icon: "💎", label: "نگین امروز", cls: "b-gems" },
     { id: "bodygraph", icon: "🪐", label: "بادی‌گراف", cls: "b-body" },
     { id: "channels", icon: "🔗", label: "کانال‌ها", cls: "b-channels" },
