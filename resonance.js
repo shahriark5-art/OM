@@ -63,6 +63,57 @@ window.ResonanceModule = (function () {
     const conf = cal.ready ? Math.min(92, 55 + cal.n) : 45 + cal.n * 4;
     return { dims, best, week, guide, avoid, cal, conf, env };
   }
+
+  // نبض سریع کالیبراسیون: یک لمس، بدون فرم
+  function lastQuick() {
+    const list = envEntries();
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].source === "resonance-quick") return list[i];
+    return null;
+  }
+  function pulse(feeling) {
+    const st = window.OLDMAN_STATE || {};
+    const moon = st.pls && st.pls[2];
+    const d = new Date();
+    const list = envEntries();
+    list.push({
+      date: d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"),
+      ts: Date.now(), places: [], people: [], person: "", feeling, signal: "", note: "",
+      moonGate: moon ? moon.gate : null, luck: st.lk ? st.lk.total : null, source: "resonance-quick"
+    });
+    localStorage.setItem("oldman_env_log_v1", JSON.stringify(list.slice(-400)));
+    if (navigator.vibrate) navigator.vibrate(35);
+    render();
+  }
+  function signal(sig) {
+    const list = envEntries();
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].source === "resonance-quick") { list[i].signal = sig; break; }
+    }
+    localStorage.setItem("oldman_env_log_v1", JSON.stringify(list.slice(-400)));
+    if (navigator.vibrate) navigator.vibrate(35);
+    render();
+  }
+  function pulseHtml() {
+    const last = lastQuick();
+    const recent = last && Date.now() - last.ts < 10 * 60000;
+    if (recent) {
+      const icons = { "-2": "😖", "-1": "😐", "0": "😌", "1": "🙂", "2": "✨" };
+      return '<div style="margin:10px 0;padding:12px;border-radius:14px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.4);text-align:center">' +
+        '<div>ثبت شد ' + (icons[last.feeling] || "") + ' پیرمرد شنیدت 🌿</div>' +
+        (last.signal
+          ? '<div style="opacity:.8;font-size:.85em;margin-top:4px">' + (last.signal === "surprise" ? "✨ نشانه‌ی شگفتی هم ثبت شد" : "🌧️ نشانه‌ی ناامیدی هم ثبت شد") + "</div>"
+          : '<div style="font-size:.85em;opacity:.85;margin:6px 0">امروز نشانه‌ای هم بود؟ (اختیاری)</div>' +
+            '<button onclick="window.ResonanceModule.signal(\'surprise\')" style="margin:2px;padding:9px 16px;border-radius:999px;border:1px solid rgba(234,179,8,.6);background:rgba(234,179,8,.15);color:inherit;font-size:1em">✨ شگفتی</button>' +
+            '<button onclick="window.ResonanceModule.signal(\'disappointment\')" style="margin:2px;padding:9px 16px;border-radius:999px;border:1px solid rgba(100,116,139,.7);background:rgba(100,116,139,.18);color:inherit;font-size:1em">🌧️ ناامیدی</button>') +
+        "</div>";
+    }
+    const opts = [[2,"✨","شارژم"],[1,"🙂","سبکم"],[0,"😌","معمولی"],[-1,"😐","سنگینم"],[-2,"😖","تخلیه‌ام"]];
+    return '<div style="margin:10px 0;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)">' +
+      '<div style="text-align:center;font-weight:700;margin-bottom:8px">الان حس بدنت چطوره؟ یک لمس کافیه 🌿</div>' +
+      '<div style="display:flex;gap:6px">' +
+      opts.map(o => '<button onclick="window.ResonanceModule.pulse(' + o[0] + ')" style="flex:1;padding:12px 2px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font-size:.82em;line-height:1.5"><span style="font-size:1.7em;display:block">' + o[1] + "</span>" + o[2] + "</button>").join("") +
+      "</div></div>";
+  }
   function bar(label, icon, v, color) {
     return '<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:.86em"><span>' + icon + " " + label + '</span><b>' + v + '٪</b></div>' +
       '<div style="height:9px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:' + v + '%;border-radius:6px;background:' + color + ';transition:width .8s"></div></div></div>';
@@ -76,6 +127,7 @@ window.ResonanceModule = (function () {
     box.innerHTML =
       '<div style="font-weight:800;font-size:1.05em">🌊 آمپر هم‌نوایی</div>' +
       '<div style="opacity:.75;font-size:.82em;margin-bottom:6px">رابطه‌ی تو با آسمان و محیط؛ نه فقط آسمان. اطمینان سنجش: ' + fa(r.conf) + '٪</div>' +
+      pulseHtml() +
       bar("جریان", "🌀", r.dims.flow, "linear-gradient(90deg,#0ea5e9,#22c55e)") +
       bar("اصطکاک", "🪨", r.dims.friction, "linear-gradient(90deg,#f59e0b,#ef4444)") +
       bar("وضوح", "🔮", r.dims.clarity, "linear-gradient(90deg,#8b5cf6,#ec4899)") +
@@ -93,5 +145,5 @@ window.ResonanceModule = (function () {
         : "🎯 کالیبراسیون شخصی: " + fa(r.cal.n) + " از ۵ ثبت حس بدنی؛ در محیط‌سنج ثبت کن تا آمپر از خودت یاد بگیرد.") +
       "</div>";
   }
-  return { render, compute };
+  return { render, compute, pulse, signal };
 })();
