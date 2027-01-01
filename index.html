@@ -73,6 +73,7 @@
 
       <section class="sheet-panel" data-panel="luck">
     <!-- آمپر شانس کهکشانی — نسخه‌ی دوم -->
+    <div id="resonanceBox" class="luck-card" style="margin-bottom:14px;padding:16px"></div>
     <div id="luckCardBox" class="luck-card">
       <div class="luck-head">
         <div class="luck-title-block">
@@ -341,6 +342,7 @@
   <script src="core.js?v=3.1"></script>
   <script src="gems.js?v=2.6"></script>
   <script src="luck.js?v=2.0"></script>
+  <script src="resonance.js?v=1.0"></script>
   <script src="lunar.js?v=2.5.1"></script>
   <script src="weather.js?v=1.9"></script>
   <script src="picology.js?v=1.8.1"></script>
@@ -365,6 +367,7 @@
         );
       }
       if (window.GalacticLuckModule && window.OLDMAN_STATE) {
+        if (window.ResonanceModule) window.ResonanceModule.render();
         window.GalacticLuckModule.update(
           window.OLDMAN_STATE.now,
           window.OLDMAN_STATE.pls,
