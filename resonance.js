@@ -127,7 +127,6 @@ window.ResonanceModule = (function () {
     box.innerHTML =
       '<div style="font-weight:800;font-size:1.05em">🌊 آمپر هم‌نوایی</div>' +
       '<div style="opacity:.75;font-size:.82em;margin-bottom:6px">رابطه‌ی تو با آسمان و محیط؛ نه فقط آسمان. اطمینان سنجش: ' + fa(r.conf) + '٪</div>' +
-      pulseHtml() +
       bar("جریان", "🌀", r.dims.flow, "linear-gradient(90deg,#0ea5e9,#22c55e)") +
       bar("اصطکاک", "🪨", r.dims.friction, "linear-gradient(90deg,#f59e0b,#ef4444)") +
       bar("وضوح", "🔮", r.dims.clarity, "linear-gradient(90deg,#8b5cf6,#ec4899)") +
@@ -143,7 +142,7 @@ window.ResonanceModule = (function () {
       (r.cal.ready
         ? "🎯 کالیبراسیون شخصی فعال است (" + fa(r.cal.n) + " ثبت حس بدنی)؛ آمپر دارد از خودت یاد می‌گیرد."
         : "🎯 کالیبراسیون شخصی: " + fa(r.cal.n) + " از ۵ ثبت حس بدنی؛ در محیط‌سنج ثبت کن تا آمپر از خودت یاد بگیرد.") +
-      "</div>";
+      "</div>" + pulseHtml();
   }
   return { render, compute, pulse, signal };
 })();
